@@ -195,7 +195,7 @@ Inline pull-request steps (never `Read` pull-request.md). **Requires §7f-pre pa
 
 **Halt:** on the default branch | **§7d not done** — `git merge-base --is-ancestor origin/<default> HEAD` fails | **>15 files in one PR** | **§7f-pre not done** unless user skipped with warning | **Copilot PR review not done** unless user chose Skip Copilot with warning | uncommitted → ask proceed | PR exists and ready → print URL (done)
 
-**2 JIRA + type:** branch first `[A-Z]{2,}-\d+` · type: branch hint if matches diff else infer from `git diff $(git merge-base HEAD <default>)..HEAD` · mismatch → trust diff
+**2 Type:** infer from `git diff $(git merge-base HEAD <default>)..HEAD` · branch hint if it matches the diff, else trust the diff. Include `(<ID>)` in the title only when `[A-Z]{2,}-\d+` is already in the branch or the user supplied it. Do not ask for an id. Do not add a ticket heading to the body.
 
 **3 Push check (post-7e):** verify in sync with `@{u}` · if ahead → **AskQuestion** `Push now?` → **Push** | **Wait** — only then `git push` · no upstream → **AskQuestion** then `git push -u origin <branch>` · no `--force`
 
@@ -212,11 +212,8 @@ When Yes: **auto-scan `~/Desktop`** for recent screenshots/recordings first, the
 ### Summary:
 <bullets from diff — real symbols only>
 
-### Jira Ticket:
-[JIRA ticket-number](https://<your-org>.atlassian.net/browse/JIRA-ticket-number)
-
 ### Testing
-<- a feature flag experiment name if gated and then steps to debug the changes>
+<- unchecked steps a reviewer can run>
 
 ### Demo   ← only if 5a Yes; agent resolves path from chat attachment
 ![<agent-drafted alt>](./<agent-resolved-path>)
@@ -228,7 +225,7 @@ When Yes: **auto-scan `~/Desktop`** for recent screenshots/recordings first, the
 
 **5c PR body updates (existing PR):** **`pr-quality-gate.md` §5b** — if `### Demo` has screenshots, video links, or user media, preserve that section **verbatim**; never rewrite or drop it when editing other sections.
 
-Body: `### Summary` · `### Ticket` · optional `### Demo` + `![alt](./path)` + `--attach` · `### Testing`
+Body: `### Summary` · `### Testing` · optional `### Demo` + `![alt](./path)` + `--attach`
 
 **6 Open PR (single gate):** show body in chat (resolved demo filenames when Demo Yes) · **AskQuestion** `Open PR` → pick **title** (3 labels) + **draft \| ready \| edit body** · if Demo Yes and no file resolved yet, **AskQuestion `Demo files`** first (auto-scanned Desktop picks or attach in chat) · if draft exists from §7f-pre D, default **ready** (polish title/body only — no re-create)
 

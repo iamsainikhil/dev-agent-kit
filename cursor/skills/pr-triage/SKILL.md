@@ -1,8 +1,7 @@
 ---
 name: pr-triage
 description: >-
-  Keep a PR merge-ready by triaging comments, resolving conflicts, fixing CI,
-  and fixing CI.
+  Keep a PR merge-ready by triaging comments, resolving conflicts, and fixing CI.
   Use when the user invokes /pr-triage or asks to triage a PR after /ticket-ship.
 ---
 # PR triage

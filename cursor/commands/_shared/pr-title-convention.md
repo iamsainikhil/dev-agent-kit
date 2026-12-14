@@ -2,21 +2,28 @@
 
 Referenced by `/pull-request`, `/ticket-ship` §7f, `/split-to-prs`, `gh-stack.md`, and `pr-quality-gate.md`.
 
+Default:
+
 ```text
-<type>(<TICKET>): <subject>
+<type>: <subject>
+```
+
+When the branch name already contains an id matching `[A-Z]{2,}-\d+`, or the user already supplied one:
+
+```text
+<type>(<ID>): <subject>
 ```
 
 - **type** is one of: `feat`, `fix`, `revert`, `refactor`, `chore`, `ci`, `test`, `docs`
-- **TICKET** is the first `[A-Z]{2,}-\d+` in the branch name, unless the user names a different key
+- **ID** is that existing key. Do not ask for one. Do not invent one.
 - **subject** is a short summary
-
-If the branch has no ticket id, ask once. Do not invent a key.
 
 **Examples:**
 
-- `feat(PROJ-123): add export for closed invoices`
-- `fix(PROJ-456): stop login from dropping the session`
-- `docs(PROJ-789): simplify the pull request template`
+- `feat: add export for closed invoices`
+- `fix: stop login from dropping the session`
+- `docs: simplify the pull request template`
+- `feat(PROJ-123): add export for closed invoices` (only when that id is already known)
 
 ## Agent rules
 

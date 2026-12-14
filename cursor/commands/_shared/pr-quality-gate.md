@@ -120,7 +120,7 @@ When **updating** an existing PR description (`gh pr edit --body`, `gh pr edit -
 
 1. Fetch current body: `gh pr view <num> --json body` (or read from GitHub UI paste).
 2. Extract and save the full `### Demo` section verbatim (from heading through next `###` heading or EOF).
-3. Edit **only** other sections (`Summary`, `Testing`, `Jira Ticket`, etc.).
+3. Edit **only** other sections (`Summary`, `Testing`, and any other non-Demo section).
 4. Reassemble: unchanged Demo block + updated other sections — **byte-identical Demo** when media/links are present.
 
 **Forbidden:**

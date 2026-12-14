@@ -19,7 +19,7 @@ A request to fix tests, build, lint, or CI is permission to **edit and re-run ch
 
 1. Re-run affected tests/build gates when relevant.
 2. Show `git diff` (or `git diff --cached` if staged).
-3. Propose **3 subject options** (`type(TICKET): summary` per team convention).
+3. Propose **3 subject options** (`type: summary` per `pr-title-convention.md`). Use `type(ID): summary` only when an id is already known. Do not ask for one.
 4. **AskQuestion** `Commit?` → **Commit** (pick subject) | **Adjust message** | **Skip** — **stop until answered**.
 5. Only after **Commit**: `git add <explicit paths>` · `git commit -m "<chosen subject>"`.
 6. **Push** is a separate **AskQuestion** — never bundled with commit approval.

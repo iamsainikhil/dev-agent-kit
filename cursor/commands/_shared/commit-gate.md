@@ -18,7 +18,7 @@ After any fix or change set you might commit:
 
 1. Re-run affected tests/build gates when relevant.
 2. Show `git diff` (or `git diff --cached` if staged).
-3. Propose **3 subject options** — `type(TICKET): summary` per **`pr-title-convention.md`** (JIRA from branch when present).
+3. Propose **3 subject options** — `type: summary` per **`pr-title-convention.md`**. Use `type(ID): summary` only when an id is already in the branch or the user supplied one. Do not ask for an id.
 4. **AskQuestion** `Commit?` → **Commit** (pick one subject) | **Adjust message** | **Skip** — **stop until answered**.
 5. Only after **Commit**: `git add <explicit paths>` · `git commit -m "<chosen subject>"` — subject only unless user asked for body/co-author (`/commit` §4–5).
 6. **Push:** separate **AskQuestion** `Push?` — see `/ticket-ship` §7e · never bundle with step 4.

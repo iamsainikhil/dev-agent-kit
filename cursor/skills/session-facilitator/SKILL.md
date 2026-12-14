@@ -21,7 +21,7 @@ This is a **conversation pattern** implemented by **you** (the agent) when the u
 
 Run when the user selects **`/session-start`** or clearly starts a “metered” session.
 
-1. **Ticket** — Ask once: Jira key (e.g. `PROJ-1300`) or `none` / freeform label.
+1. **Label** — Ask once: a short name for the session, or `none`. A tracker id is fine when the user already has one. Do not require one.
 2. **Billing Start** — Ask once: **Start** account balance from their **Cursor → Settings → Usage** (or Anthropic billing for Claude-only usage). **Never invent** dollars; if they do not know, say they can paste **Start** later at **`/session-stop`** and still record commands/models.
 3. **Surface (client)** — Ask once; store for the stop summary:
    - **Cursor — Agent chat** (default Cursor agent/composer)

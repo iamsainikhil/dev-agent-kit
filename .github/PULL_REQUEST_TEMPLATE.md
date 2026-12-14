@@ -1,9 +1,6 @@
 ### Summary
 -
 
-### Ticket
-<!-- [PROJ-123](https://<your-jira-host>/browse/PROJ-123) -->
-
 ### Testing
 - [ ]
 

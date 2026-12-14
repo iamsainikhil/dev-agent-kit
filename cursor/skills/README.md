@@ -1,26 +1,45 @@
-# Cursor skills (bundled in **dev-agent-kit**)
+# Skills
 
-After [`scripts/install.sh`](../../scripts/install.sh), every subdirectory here that contains `SKILL.md` is symlinked to `~/.cursor/skills/<dirname>/` and `~/.claude/skills/<dirname>/`.
+Commands are the buttons. Skills are the instructions the agent follows once you press one.
 
-| Skill | Purpose | Used by |
-| :--- | :--- | :--- |
-| **adr-authoring** | Architecture decision record | `/adr` |
-| **technical-exploration** | Pre-ADR notes: routes, APIs, tests, gotchas | `/technical-exploration` |
-| **jira-ticket** | Jira issues via `acli`, from markdown | `/jira-ticket` |
-| **session-facilitator** | Start and stop a metered session | `/session-start`, `/session-stop` |
-| **pr-triage** | Comments, CI, and conflicts until merge-ready | `/pr-triage` |
-| **review-pr** | Review another GitHub pull request | `/review-pr` |
-| **pr-review-artifact** | One HTML walkthrough of human decision points | `/pr-review-artifact` |
-| **split-to-prs** | Split a validated branch into pull requests of at most 15 files | `/split-to-prs` |
-| **fix-pr-conflicts** | Resolve merge conflicts in an isolated worktree | `/fix-pr-conflicts` |
-| **worktree-parallel** | Parallel git worktrees | `/worktree-parallel` |
-| **linkify-code-refs** | Turn `File.php:67` into a GitHub permalink | `/linkify-code-refs` |
+`scripts/install.sh` symlinks every folder here that contains `SKILL.md` into `~/.cursor/skills/<dirname>/` and `~/.claude/skills/<dirname>/`. The agent loads a skill when the command says to, or when your prompt matches the skill description.
 
-## Other skills
+## Decide before you design
 
-`/find-skills` points at a find-skills skill you install yourself with `npx skills` from [skills.sh](https://skills.sh/). This repo does not vendor that skill.
+| Skill | Reach for it when |
+| :--- | :--- |
+| **technical-exploration** | An ADR would be a guess. You need routes, UI, APIs, tests, and the gotcha written down first. Command: `/technical-exploration`. |
+| **adr-authoring** | The exploration exists and the decision is the missing piece: context, alternatives, consequences, open items. Command: `/adr`. |
+| **linkify-code-refs** | The doc says `File.php:67` and a reviewer cannot click it. The skill finds the file and writes a GitHub permalink. Command: `/linkify-code-refs`. |
 
-## Hygiene
+## Optional: a tracker
 
-- Do not commit `.DS_Store`.
-- Prefer kebab-case folder names that match the skill `name` in frontmatter.
+Personal work does not need these. Use them when an issue tracker is actually part of the session.
+
+| Skill | Reach for it when |
+| :--- | :--- |
+| **jira-ticket** | You have markdown and need a Jira issue, or you have `PROJ-123` and the description is stale. Uses `acli`. Asks for the project key. Command: `/jira-ticket`. |
+| **session-facilitator** | You want a bracket around the work: a label, which client, which commands, and a stop summary. It does not invent a dollar amount. A tracker id is optional. Commands: `/session-start`, `/session-stop`. |
+
+Plan, build, and ship (`/ticket-plan`, `/ticket-build`, `/ticket-ship`) follow `docs/implement-ticket-reference.md` one section at a time. There is no separate skill for those three. With no issue to read, use `/commit` and `/pull-request` instead.
+
+## Get the pull request through review
+
+| Skill | Reach for it when |
+| :--- | :--- |
+| **split-to-prs** | The branch is validated and past 15 files. Each slice should be a pull request someone can review in one sitting. Command: `/split-to-prs`. |
+| **review-pr** | The pull request is someone else's, or yours, and you want findings checked against the code before anything is posted. Command: `/review-pr`. |
+| **pr-review-artifact** | Reviewers will not walk the files in order. You want one HTML page: summary, tabs, annotated diff, decision points. Command: `/pr-review-artifact`. |
+| **pr-triage** | The pull request is yours and it is not quiet yet: comments, CI, conflicts. Command: `/pr-triage`. |
+| **fix-pr-conflicts** | GitHub says the branch conflicts, and the checkout you have open is a different ticket. The skill uses another worktree, pushes, and stops. Command: `/fix-pr-conflicts`. |
+| **worktree-parallel** | Two tickets, one repo, and you do not want their files in the same directory. One worktree per branch. Command: `/worktree-parallel`. |
+
+## Skills this repo does not vendor
+
+`/find-skills` searches [skills.sh](https://skills.sh/). Install that skill yourself (`npx skills add`). This repo only ships the command that points at it.
+
+## Adding one
+
+Use a kebab-case folder whose name matches the `name` in the skill frontmatter. One `SKILL.md` per folder. Do not commit `.DS_Store`.
+
+If a command should force the skill, say so at the top of the command file (`Read and follow: ~/.cursor/skills/<name>/SKILL.md`). A description that only lives in this README will not load the skill.

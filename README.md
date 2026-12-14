@@ -1,12 +1,14 @@
 # dev-agent-kit
 
-Cursor commands, Claude Code commands, and agent skills for documentation, Jira, and GitHub pull requests.
+Slash commands for Cursor and Claude Code. They cover the moments an agent usually skips: reading what exists, waiting for a plan, and asking before the commit.
+
+An agent can draft the ticket, name the branch, write the code, and open the pull request in one run. That is fast, and it is how you get a 40-file diff with a summary you did not write. This kit splits that run into commands you can refuse.
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
-  <a href="#what-you-get">What you get</a> ·
-  <a href="#repository-layout">Layout</a> ·
-  <a href="#workflows">Workflows</a>
+  <a href="#pick-a-command">Pick a command</a> ·
+  <a href="#workflows">Workflows</a> ·
+  <a href="#repository-layout">Layout</a>
 </p>
 
 ## Quick start
@@ -18,94 +20,49 @@ chmod +x scripts/install.sh
 ./scripts/install.sh
 ```
 
-Then in Cursor, type `/` and pick a command such as `/adr`, `/ticket-plan`, or `/pull-request`. The same command files are linked into `~/.claude/commands/` for Claude Code.
-
-**Claude Code extension (Cursor / VS Code):**
-
-```json
-{
-  "claude-code.diff.autoOpen": true,
-  "claude-code.diagnostics.includeInContext": true,
-  "claude-code.statusLine.show": true
-}
-```
+Then type `/` in Cursor and pick a command. The same files are linked into `~/.claude/commands/` for Claude Code. `DRY_RUN=1 ./scripts/install.sh` prints the links and writes nothing.
 
 <details>
 <summary><strong>First-time checklist</strong></summary>
 
-1. Clone this repo to a stable path. Symlinks point here.
-2. Run `./scripts/install.sh` (`DRY_RUN=1` previews the links).
-3. Install [GitHub CLI](https://cli.github.com/) (`gh`) for pull requests. Install the Atlassian CLI (`acli`) if you create Jira issues from the agent.
-4. Browse [cursor/commands/README.md](cursor/commands/README.md), [docs/cursor-commands-catalog.md](docs/cursor-commands-catalog.md), and [docs/claude-commands-catalog.md](docs/claude-commands-catalog.md).
-5. Skills: [cursor/skills/README.md](cursor/skills/README.md).
+1. Clone this repo to a path you will keep. The install uses symlinks, so moving the clone breaks every command.
+2. Run `./scripts/install.sh`.
+3. Install [GitHub CLI](https://cli.github.com/) (`gh`) before any command that opens a pull request. Install the Atlassian CLI (`acli`) if the agent should read or write Jira.
+4. Skim [Pick a command](#pick-a-command), then the longer maps: [commands](cursor/commands/README.md), [skills](cursor/skills/README.md), [workflows](docs/PERSONAL_AI_WORKFLOWS.md).
 
 </details>
 
-## Caveman (optional)
+## Pick a command
 
-Global writing rules are generated from `templates/global/writing-style.md` into:
-
-- `~/.claude/CLAUDE.md`
-- `~/.cursor/CURSOR.md`
-- `~/.cursor/rules/writing-style.mdc`
-
-Edit the template, then re-run `./scripts/install.sh`.
-
-## What you get
-
-| Area | Contents |
+| You are here | Type this |
 | :--- | :--- |
-| **Documentation** | `/technical-exploration`, `/adr` |
-| **Jira** | `/jira-ticket`, `/implement-ticket`, `/ticket-plan`, `/ticket-build`, `/ticket-ship` |
-| **Git / GitHub** | `/commit`, `/pull-request`, `/split-to-prs`, `/review`, `/review-pr`, `/pr-review-artifact`, `/pr-triage`, `/fix-pr-conflicts` |
-| **Meta** | `/session-start`, `/session-stop`, `/find-skills`, `/worktree-parallel`, `/linkify-code-refs` |
-| **Reference** | [docs/implement-ticket-reference.md](docs/implement-ticket-reference.md) |
+| The diff is ready and you want to read the message before it lands | `/commit` |
+| The branch is committed and you want a pull request | `/pull-request` |
+| You want eyes on the branch before any commit | `/review` |
+| The branch is past 15 files and the review would be a novel | `/split-to-prs` |
+| The pull request is open, CI is red, comments are waiting | `/pr-triage` |
+| GitHub says conflicts, and your checkout is a different branch | `/fix-pr-conflicts` |
+| Someone else's pull request needs a real review | `/review-pr` |
+| The diff is large and reviewers need a map, not a wall of files | `/pr-review-artifact` |
+| An ADR would be a guess until you list what the code does today | `/technical-exploration`, then `/adr` |
+| A doc says `File.php:67` and nobody can click it | `/linkify-code-refs` |
+| You want a receipt for the session: what you did, which client, which commands | `/session-start`, then `/session-stop` |
+| You do have a tracker, and the agent is already editing files | `/ticket-plan`, then `/ticket-build`, then `/ticket-ship` |
 
-<details>
-<summary><strong>Command cheat sheet</strong></summary>
+Personal work does not need an issue id. Branch names look like `you/invoice-export`. `/commit` and `/pull-request` are the whole loop. `/ticket-plan` exists for the days a tracker is actually in play, and it stops after the plan.
 
-| Command | Role |
-| :--- | :--- |
-| `/technical-exploration` | Markdown notes on what exists today, before an ADR |
-| `/adr` | Architecture decision record |
-| `/jira-ticket` | Create or edit a Jira issue from markdown |
-| `/implement-ticket` | Router: plan, then stop for approval |
-| `/ticket-plan` | Read the ticket, clarify, name a branch, write a plan |
-| `/ticket-build` | Implement, verify, add tests |
-| `/ticket-ship` | Commits, merge latest default branch, push, open a PR |
-| `/review` | Pre-commit review without shipping |
-| `/pr-triage` | Comments, CI, and conflicts until the PR is merge-ready |
-| `/fix-pr-conflicts` | Resolve a PR's conflicts in a separate git worktree |
-| `/commit` | Conventional commit. More than 15 files asks for a split plan |
-| `/pull-request` | `gh pr create` with a generic body |
-| `/split-to-prs` | Split a validated branch into pull requests of at most 15 files |
-| `/review-pr` | Review someone else's pull request |
-| `/pr-review-artifact` | One HTML file that walks reviewers through decision points |
-| `/session-start` / `/session-stop` | Bracket a session and summarize usage |
-| `/find-skills` | Discover skills via [skills.sh](https://skills.sh/) when that skill is installed |
-| `/worktree-parallel` | Parallel branches in separate worktrees |
-| `/linkify-code-refs` | Turn `File.php:67` mentions into GitHub permalinks |
+## What the commands refuse to do
 
-</details>
+- Commit without a message you picked. "Fix the tests" edits and re-runs. The commit still waits for the subject you choose.
+- Show a plan and ask for approval in the same turn. The plan lands in chat first. The question comes after you have seen it.
+- Open one pull request for a branch that grew past 15 files. `/ticket-ship` asks for a split. `/split-to-prs` cuts it into pull requests a person can finish.
+- Resolve conflicts in the checkout you are using for something else. `/fix-pr-conflicts` uses a separate worktree, then hands the pull request back.
 
-## Repository layout
-
-```
-dev-agent-kit/
-├── README.md
-├── INSTALL.md
-├── LICENSE
-├── scripts/install.sh
-├── docs/
-├── .github/PULL_REQUEST_TEMPLATE.md
-├── cursor/commands/
-├── cursor/skills/
-└── claude/commands/
-```
+Pull request titles are `type: subject`. If the branch already contains an id such as `PROJ-123`, the title may be `type(PROJ-123): subject`. The commands do not ask you to invent one. Bodies follow [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): Summary, Testing, and an optional Demo.
 
 ## Workflows
 
-### Documentation
+### Decide, then write the ADR
 
 ```mermaid
 flowchart LR
@@ -114,7 +71,22 @@ flowchart LR
   C --> D["docs/adr/*.md"]
 ```
 
-### Ticket: plan, build, ship
+Exploration is the inventory: routes, APIs, tests, and the gotcha that would make the ADR wrong. The ADR is the decision, the alternatives, and what is still open.
+
+### A change, no tracker
+
+```mermaid
+flowchart LR
+  W["Branch you/short-desc"] --> C["/commit"]
+  C --> Size{">15 files?"}
+  Size -->|no| P["/pull-request"]
+  Size -->|yes| Split["/split-to-prs"]
+  Split --> P
+```
+
+Commit shows the diff and waits for a subject. The pull request is Summary, Testing, and a Demo only when there is something to show.
+
+### When you use a tracker
 
 ```mermaid
 flowchart LR
@@ -127,19 +99,52 @@ flowchart LR
   PR --> T["/pr-triage"]
 ```
 
-### Review someone else's PR
+Plan names a branch like `you/PROJ-123-short-desc` and lists real paths. Build implements that list and adds tests. Ship reviews, commits, merges the latest default branch, pushes, and opens the pull request. Skip this path when there is no issue to read.
+
+### Review someone else's pull request
 
 ```mermaid
 flowchart LR
   URL["PR URL or number"] --> R["/review-pr"]
-  R --> Post["Line comments or a summary, after you approve"]
+  R --> Post["Comments, after you approve the draft"]
 ```
 
-Pull request bodies use [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): Summary, Ticket, Testing, and an optional Demo. Titles follow `type(TICKET): subject` (`pr-title-convention.md`).
+`/review` is the same kind of pass on your own branch, before any commit. `/pr-review-artifact` is the other shape: one HTML file with the decision points, for a reviewer who will not read forty files in order.
+
+## Where to read next
+
+| If you want | Open |
+| :--- | :--- |
+| The command list with the pipeline | [cursor/commands/README.md](cursor/commands/README.md) |
+| What each skill actually does | [cursor/skills/README.md](cursor/skills/README.md) |
+| A session, start to stop | [docs/PERSONAL_AI_WORKFLOWS.md](docs/PERSONAL_AI_WORKFLOWS.md) |
+| Indexes for Cursor and Claude | [docs/](docs/README.md) |
+| Install paths and CLIs | [INSTALL.md](INSTALL.md) |
+
+## Caveman (optional)
+
+Global writing rules are generated from `templates/global/writing-style.md` into `~/.claude/CLAUDE.md`, `~/.cursor/CURSOR.md`, and `~/.cursor/rules/writing-style.mdc`. Edit the template, then re-run `./scripts/install.sh`. The rules are short on purpose: complete sentences, no filler, no em dashes.
+
+## Repository layout
+
+```
+dev-agent-kit/
+├── README.md
+├── INSTALL.md
+├── LICENSE
+├── scripts/install.sh
+├── docs/
+├── .github/PULL_REQUEST_TEMPLATE.md
+├── cursor/commands/    # /command files and _shared gates
+├── cursor/skills/      # SKILL.md the commands follow
+└── claude/commands/    # same commands, Claude Code frontmatter
+```
+
+Commands are the buttons. Skills are the instructions the agent follows after you press one. `_shared/` is neither: small snippets several commands include, such as the commit gate and the 15-file rule.
 
 ## Customizing
 
-Edit markdown under `cursor/commands/` or `claude/commands/`, then re-run `./scripts/install.sh`. Skills live in `cursor/skills/<name>/SKILL.md`.
+Edit the markdown, then re-run `./scripts/install.sh`. A command is `cursor/commands/<name>.md` (and the Claude twin). A skill is `cursor/skills/<name>/SKILL.md`. Keep the filenames. Other commands link to them.
 
 ## License
 

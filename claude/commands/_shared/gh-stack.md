@@ -43,12 +43,12 @@ gh stack --help >/dev/null 2>&1 || gh extension install github/gh-stack
    ```bash
    # Slice 1 → default
    gh pr create --draft --base <default> --head slice-1-branch \
-     --title "feat(PROJ-123): add reorder API contract" \
+     --title "feat: add reorder API contract" \
      --body-file .git/PR_BODY_slice1.md
 
    # Slice 2 → slice 1 branch (stack base)
    gh pr create --draft --base slice-1-branch --head slice-2-branch \
-     --title "feat(PROJ-123): wire admin reorder UI" \
+     --title "feat: wire admin reorder UI" \
      --body-file .git/PR_BODY_slice2.md
    ```
 7. **Link into GitHub stack** (PR numbers or branch names, bottom → top):
@@ -61,7 +61,7 @@ gh stack --help >/dev/null 2>&1 || gh extension install github/gh-stack
 
 **If `gh stack submit --auto` was used:** immediately fix every new PR before ready:
 ```bash
-gh pr edit <num> --title "feat(PROJ-123): …"
+gh pr edit <num> --title "feat: …"
 ```
 
 Add `--open` / `gh pr ready` only after titles pass the convention above and §7f-pre is done.

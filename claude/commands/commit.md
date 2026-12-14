@@ -42,9 +42,9 @@ Count staged paths: `git diff --cached --name-only | wc -l`.
 
 **Single commit** → continue **§2** → **§ Single commit** (§3–6).
 
-### 2. JIRA + type
+### 2. Type
 
-- JIRA: first `[A-Z]{2,}-\d+` in branch; else `type: subject` (no ticket parens)
+- Title: `type: subject`. If the branch already contains `[A-Z]{2,}-\d+`, you may use `type(<ID>): subject`. Do not ask for an id. Do not invent one.
 - Type: branch hint or **staged diff**; hint ≠ diff → trust diff
 
 ### 2b. CI preflight (analyzable paths)

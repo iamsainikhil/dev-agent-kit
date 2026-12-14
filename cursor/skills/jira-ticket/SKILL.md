@@ -2,7 +2,7 @@
 name: jira-ticket
 description: >-
   Create or update Jira work items via Atlassian CLI (acli). Use when the user
-  asks to create a Jira/JIRA ticket, file a bug, story, or task, or pastes an PROJ-####
+  asks to create a Jira/JIRA ticket, file a bug, story, or task, or pastes a PROJ-####
   ID to edit a ticket. Writes human-readable descriptions for Jira UI readers (PM,
   eng, QA) — not AI-only dumps. Use the Jira site configured for `acli`. Ask for the project key. Do not assume one.
 disable-model-invocation: true

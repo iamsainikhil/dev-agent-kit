@@ -243,12 +243,12 @@ Per independent slice:
 
 ```bash
 gh pr create --base <default> --head <slice-branch> \
-  --title "feat(PROJ-123): <subject>" \
+  --title "feat: <subject>" \
   --body-file .git/PR_BODY.md \
   [--attach './<path>#<alt>']...
 ```
 
-Title must match **`pr-title-convention.md`**. Body follows `pull-request.md`: Summary, Ticket, Testing, optional Demo.
+Title must match **`pr-title-convention.md`** (`type: subject` unless an id is already known). Body follows `pull-request.md`: Summary, Testing, optional Demo.
 
 **Per-slice demo (required when §3.0 flagged this slice `demo: yes`):** attach a demo scoped to *this* slice's own change, not a blanket copy of the whole-feature demo. Reuse the overall recorded demo only if it actually depicts this slice's own diff; otherwise **AskQuestion `Demo files`** for a slice-specific screenshot/recording before opening this PR (`pr-quality-gate.md` §5a resolution rules apply). Slices flagged `demo: no`: omit `### Demo` entirely.
 
@@ -262,11 +262,11 @@ Two tooling paths — chosen in §2. Same dependency order and §4b gate either 
 2. **Open PRs bottom → top, once every slice has passed §4b in its own merge context:**
    ```bash
    gh pr create --base <default> --head <slice-1> \
-     --title "feat(PROJ-123): <subject>" --body-file .git/PR_BODY_slice1.md \
+     --title "feat: <subject>" --body-file .git/PR_BODY_slice1.md \
      [--attach './<path>#<alt>']...
 
    gh pr create --base <slice-1> --head <slice-2> \
-     --title "test(PROJ-123): <subject>" --body-file .git/PR_BODY_slice2.md \
+     --title "test: <subject>" --body-file .git/PR_BODY_slice2.md \
      [--attach './<path>#<alt>']...
    # ... continue up the chain, each --base the prior slice branch
    ```
@@ -294,9 +294,9 @@ Summary:
 4. **Create draft PRs bottom → top** with explicit titles (preferred):
    ```bash
    gh pr create --draft --base <default> --head <slice-1> \
-     --title "feat(PROJ-123): …" --body-file .git/PR_BODY_slice1.md
+     --title "feat: …" --body-file .git/PR_BODY_slice1.md
    gh pr create --draft --base <slice-1> --head <slice-2> \
-     --title "test(PROJ-123): …" --body-file .git/PR_BODY_slice2.md
+     --title "test: …" --body-file .git/PR_BODY_slice2.md
    ```
 5. **Link stack:** `gh stack link --base <default> <pr-or-branch-1> <pr-or-branch-2> …`
 6. **Never** use `gh stack submit --auto` without `gh pr edit --title` on every new PR.

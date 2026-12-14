@@ -224,8 +224,8 @@ git diff --name-only <default-branch> -- ':!tests/**'
 
 **Bad:**
 ```
-1. feat(PROJ-1234): extract overlay
-2. test(PROJ-1234): e2e
+1. feat: extract overlay
+2. test: e2e
 ```
 
 **Heuristics:** helper + consumer = one commit; unrelated bugfix = separate; migrations isolated; tests after core; split by reviewable unit not file type alone.
@@ -288,7 +288,7 @@ Must exit 0. If not, merge incomplete — do not push or open PR.
 
 ## Phase 7f — PR detail
 
-**PR title:** follow **`pr-title-convention.md`**. Examples: `feat(PROJ-123): add invoice export` · `fix(PROJ-456): keep the session after login`.
+**PR title:** follow **`pr-title-convention.md`**. Default: `feat: add invoice export` · `fix: keep the session after login`. Use `feat(PROJ-123): …` only when that id is already in the branch or the user supplied it. Do not ask for an id.
 
 Use the repository's default branch (`main` or `master`).
 
@@ -300,9 +300,6 @@ Mixed UI + backend → Yes (demo the UI).
 ```markdown
 ### Summary
 - bullets from the diff
-
-### Ticket
-[PROJ-1234](https://<your-jira-host>/browse/PROJ-1234)
 
 ### Testing
 - [ ] step the reviewer runs

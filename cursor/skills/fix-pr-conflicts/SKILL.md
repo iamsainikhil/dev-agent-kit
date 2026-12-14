@@ -5,8 +5,8 @@ description: >-
   user's current local checkout (likely a different ticket/branch) is never
   touched. Use when a PR shows "This branch has conflicts that must be
   resolved" / mergeable: CONFLICTING, or the user asks to fix/resolve conflicts
-  on a PR by number or URL. Not for triaging comments/CI/CI on your own
-  just-shipped PR (see pr-triage) — this skill only resolves conflicts and
+  on a PR by number or URL. Not for triaging comments or CI on your own
+  just-shipped PR (see pr-triage). This skill only resolves conflicts and
   pushes, then hands back to pr-triage or the user for the rest.
 ---
 

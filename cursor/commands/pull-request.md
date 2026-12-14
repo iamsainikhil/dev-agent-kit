@@ -20,9 +20,11 @@ Create-only pull request with a generic body. **Standalone `/pull-request` only.
 
 If the diff touches code the project's CI builds, follow `build-gate.md` before `gh pr create`.
 
-### 2. Ticket and type
+### 2. Type
 
-Ticket: first `[A-Z]{2,}-\d+` in the branch name. Type: infer from `git diff $(git merge-base HEAD <default>)..HEAD`. If a branch prefix disagrees with the diff, trust the diff.
+Type: infer from `git diff $(git merge-base HEAD <default>)..HEAD`. If a branch prefix disagrees with the diff, trust the diff.
+
+An id in the title is optional. Include `(<ID>)` only when `[A-Z]{2,}-\d+` is already in the branch name or the user supplied it. Do not ask for one. Do not add a `### Ticket` section.
 
 ### 3. Push
 
@@ -30,7 +32,7 @@ No upstream: AskQuestion, then `git push -u origin <branch>`. Ahead of `@{u}`: a
 
 ### 4. Title
 
-Follow `pr-title-convention.md`. Propose 3 subjects with the same `<type>(<TICKET>):` prefix. Combine title, demo yes/no, and draft or ready in one AskQuestion.
+Follow `pr-title-convention.md`. Propose 3 subjects with the same prefix (`<type>: ` or `<type>(<ID>): ` when an id is already known). Combine title, demo yes/no, and draft or ready in one AskQuestion.
 
 ### 5. Body
 
@@ -44,9 +46,6 @@ When Yes: scan `~/Desktop` for recent screenshots or recordings, then AskQuestio
 ### Summary
 - <bullets from the diff, real symbols only>
 
-### Ticket
-[<TICKET>](https://<your-jira-host>/browse/<TICKET>)
-
 ### Testing
 - [ ] <unchecked step a reviewer can run>
 
@@ -54,7 +53,7 @@ When Yes: scan `~/Desktop` for recent screenshots or recordings, then AskQuestio
 ![<alt>](./<path>)
 ```
 
-Omit `### Ticket` when the branch has no ticket id. Omit `### Demo` when the user chose No.
+Omit `### Demo` when the user chose No. Do not add a ticket heading.
 
 Testing steps use `- [ ]` or plain `-`. Never pre-check a box.
 
