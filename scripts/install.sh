@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dev-agent-kit — symlink Cursor + Claude commands, skills, and shared ticket reference doc.
+# dev-agent-kit — symlink Cursor + Claude + OpenCode commands, skills, and shared ticket reference doc.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,7 +11,7 @@ usage() {
 	cat <<'EOF'
 Usage: ./scripts/install.sh [options]
 
-  Default: symlink Cursor/Claude commands, skills, and ticket reference doc.
+  Default: symlink Cursor/Claude/OpenCode commands, skills, and ticket reference doc.
 
 Options:
   -h, --help           Show this help.
@@ -248,6 +248,21 @@ done
 link_file "$ROOT/cursor/skills/README.md" "$HOME/.cursor/skills/README.md"
 link_file "$ROOT/cursor/skills/README.md" "$HOME/.claude/skills/README.md"
 
+# OpenCode (global): ~/.config/opencode/commands + skills are auto-discovered.
+# Uses the Cursor variants (no Claude `/title:` lines); their ~/.cursor/...
+# references resolve via the Cursor links above. Do not link _shared/ or
+# commands/README.md here: OpenCode registers every .md under commands/ as a
+# slash command, nested paths included, so _shared/ would add /_shared/*.
+for f in "${CURSOR_CMDS[@]}"; do
+	link_file "$ROOT/cursor/commands/$f" "$HOME/.config/opencode/commands/$f"
+done
+
+for skill_dir in "$ROOT/cursor/skills"/*/; do
+	[[ -f "${skill_dir}SKILL.md" ]] || continue
+	name="$(basename "${skill_dir%/}")"
+	link_dir "$ROOT/cursor/skills/$name" "$HOME/.config/opencode/skills/$name"
+done
+
 install_global_writing_style
 install_global_commit_gate
 
@@ -277,6 +292,7 @@ sync_shared_writing_style
 mkdir -p "$HOME/.cursor/docs" "$HOME/.claude/docs"
 link_file "$ROOT/docs/implement-ticket-reference.md" "$HOME/.cursor/docs/implement-ticket-reference.md"
 link_file "$ROOT/docs/implement-ticket-reference.md" "$HOME/.claude/docs/implement-ticket-reference.md"
+link_file "$ROOT/docs/implement-ticket-reference.md" "$HOME/.config/opencode/docs/implement-ticket-reference.md"
 link_file "$ROOT/docs/PERSONAL_AI_WORKFLOWS.md" "$HOME/.cursor/PERSONAL_AI_WORKFLOWS.md"
 
 install_gh_stack_extension() {
@@ -306,6 +322,7 @@ install_gh_stack_extension
 say ""
 say "Done. Commands expect:"
 say "  - Skills at ~/.cursor/skills/<each folder with SKILL.md> and ~/.claude/skills/<same> (see cursor/skills/README.md)"
+say "  - OpenCode: commands at ~/.config/opencode/commands/*.md, skills at ~/.config/opencode/skills/<each folder with SKILL.md>"
 say "  - Ticket reference: ~/.cursor/docs/implement-ticket-reference.md (and ~/.claude/docs/ mirror)"
 say "  - Jira skill scripts: ~/.cursor/skills/jira-ticket/scripts/*.py"
 say ""

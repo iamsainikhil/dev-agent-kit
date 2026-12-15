@@ -16,9 +16,13 @@ DRY_RUN=1 ./scripts/install.sh
 | :--- | :--- |
 | `~/.cursor/commands/*.md` | `cursor/commands/` |
 | `~/.claude/commands/*.md` | `claude/commands/` |
-| `~/.cursor/skills/<dir>/` and `~/.claude/skills/<dir>/` | Each `cursor/skills/<dir>/` that contains `SKILL.md` |
+| `~/.config/opencode/commands/*.md` | `cursor/commands/` (OpenCode reuses the Cursor variants) |
+| `~/.cursor/skills/<dir>/`, `~/.claude/skills/<dir>/`, and `~/.config/opencode/skills/<dir>/` | Each `cursor/skills/<dir>/` that contains `SKILL.md` |
 | `~/.cursor/docs/implement-ticket-reference.md` | `docs/implement-ticket-reference.md` |
 | `~/.claude/docs/implement-ticket-reference.md` | same file |
+| `~/.config/opencode/docs/implement-ticket-reference.md` | same file |
+
+OpenCode notes: `_shared/` and `commands/README.md` are intentionally not linked into `~/.config/opencode/commands/`, because OpenCode registers every `.md` there as a slash command. Command bodies still reference `~/.cursor/...` paths and Cursor's `AskQuestion`; in OpenCode the agent reads those files from the Cursor links and maps `AskQuestion` to its `question` tool. Skills would also be discovered from `~/.claude/skills/` via OpenCode's compatibility path, so the OpenCode skills link is belt-and-braces, not a second copy. No OpenCode restart is needed after install: command and skill files reload live (run `/reload` to force it).
 
 `install.sh` also writes writing-style rules from `templates/global/writing-style.md` into `~/.claude/CLAUDE.md`, `~/.cursor/CURSOR.md`, and `~/.cursor/rules/writing-style.mdc`.
 
