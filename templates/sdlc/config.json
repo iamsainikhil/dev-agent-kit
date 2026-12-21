@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "docsDir": "docs/sdlc",
+  "scratchpadDir": ".sdlc/scratchpad",
+  "defaultBranch": "main",
+  "workflow": "branch-and-pr",
+  "maxPrFiles": 15,
+  "commands": {
+    "test": "",
+    "lint": "",
+    "typecheck": "",
+    "build": "",
+    "dev": ""
+  }
+}
