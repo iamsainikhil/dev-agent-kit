@@ -74,6 +74,24 @@ link_path() {
 	ln -sfn "$src" "$dest"
 }
 
+prune_stale_links() {
+	local dir="$1" prune_readme="${2:-0}"
+	[[ -d "$dir" ]] || return 0
+	local entry target base
+	for entry in "$dir"/*; do
+		[[ -L "$entry" ]] || continue
+		target="$(readlink "$entry" || true)"
+		base="$(basename "$entry")"
+		if [[ "$target" == "$ROOT/"* && ( ! -e "$entry" || ( "$prune_readme" == "1" && "$base" == "README.md" ) ) ]]; then
+			if [[ -n "$DRY_RUN" ]]; then
+				say "[dry-run] rm stale symlink $entry -> $target"
+			else
+				rm -f "$entry"
+			fi
+		fi
+	done
+}
+
 patch_managed_doc() {
 	local dest="$1" header="$2"
 	local writing_body="$ROOT/templates/global/writing-style.md"
@@ -191,14 +209,17 @@ install_legacy_cursor() {
 	for cmd in "$ROOT/commands"/*.md; do
 		local base
 		base="$(basename "$cmd")"
+		[[ "$base" == "README.md" ]] && continue
 		link_path "$cmd" "$HOME/.cursor/commands/$base"
 	done
+	prune_stale_links "$HOME/.cursor/commands" 1
 	for skill_dir in "$ROOT/skills"/*/; do
 		[[ -f "${skill_dir}SKILL.md" ]] || continue
 		local name
 		name="$(basename "${skill_dir%/}")"
 		link_path "$ROOT/skills/$name" "$HOME/.cursor/skills/$name"
 	done
+	prune_stale_links "$HOME/.cursor/skills" 0
 	for f in "$ROOT/shared"/*.md; do
 		link_path "$f" "$HOME/.cursor/commands/_shared/$(basename "$f")"
 	done
@@ -234,6 +255,7 @@ if has_target "agents"; then
 		link_path "$ROOT/skills/$name" "$HOME/.agents/skills/$name"
 	done
 	link_path "$ROOT/skills/README.md" "$HOME/.agents/skills/README.md"
+	prune_stale_links "$HOME/.agents/skills" 0
 
 	for f in "$ROOT/shared"/*.md; do
 		link_path "$f" "$HOME/.agents/dev-agent-kit/shared/$(basename "$f")"
@@ -256,11 +278,13 @@ if has_target "claude"; then
 		[[ "$base" == "README.md" ]] && continue
 		link_path "$cmd" "$HOME/.claude/commands/$base"
 	done
+	prune_stale_links "$HOME/.claude/commands" 1
 	for skill_dir in "$ROOT/skills"/*/; do
 		[[ -f "${skill_dir}SKILL.md" ]] || continue
 		name="$(basename "${skill_dir%/}")"
 		link_path "$ROOT/skills/$name" "$HOME/.claude/skills/$name"
 	done
+	prune_stale_links "$HOME/.claude/skills" 0
 	link_path "$ROOT/docs/implement-ticket-reference.md" "$HOME/.claude/docs/implement-ticket-reference.md"
 	patch_managed_doc "$HOME/.claude/CLAUDE.md" "$ROOT/templates/global/CLAUDE.md"
 	if [[ -f "$HOME/CLAUDE.local.md" ]]; then
@@ -276,11 +300,13 @@ if has_target "opencode"; then
 		[[ "$base" == "README.md" ]] && continue
 		link_path "$cmd" "$HOME/.config/opencode/commands/$base"
 	done
+	prune_stale_links "$HOME/.config/opencode/commands" 1
 	for skill_dir in "$ROOT/skills"/*/; do
 		[[ -f "${skill_dir}SKILL.md" ]] || continue
 		name="$(basename "${skill_dir%/}")"
 		link_path "$ROOT/skills/$name" "$HOME/.config/opencode/skills/$name"
 	done
+	prune_stale_links "$HOME/.config/opencode/skills" 0
 	patch_managed_doc "$HOME/.config/opencode/AGENTS.md" "$ROOT/templates/global/AGENTS.md"
 	say "Installed OpenCode: ~/.config/opencode/commands, ~/.config/opencode/skills, ~/.config/opencode/AGENTS.md"
 fi
