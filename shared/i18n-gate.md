@@ -8,9 +8,9 @@ When the repository translates user-visible copy, new strings must use that syst
 
 | Stage | Action |
 |-------|--------|
-| **`/ticket-plan`** | If the change shows new copy, the plan lists the strings and which existing i18n helper they should use. |
-| **`/ticket-build`** | Match the wrapper, namespace, and file style already used beside the change. Add translator context when the English is ambiguous. |
-| **`/ticket-ship` §7f-pre** | Parity row **i18n** when copy changed. |
+| **`/sdlc-plan` / `/ticket-plan`** | If the change shows new copy, the plan lists the strings and which existing i18n helper they should use. |
+| **`/sdlc-build` / `/ticket-build`** | Match the wrapper, namespace, and file style already used beside the change. Add translator context when the English is ambiguous. |
+| **`/sdlc-ship` / `/ticket-ship` §7f-pre** | Parity row **i18n** when copy changed. |
 | **`/review` / `/review-pr`** | Flag bare strings next to translated siblings, missing context, and concatenation that translators cannot extract. |
 
 ## Rules

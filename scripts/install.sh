@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# dev-agent-kit — symlink Cursor + Claude + OpenCode commands, skills, and shared ticket reference doc.
+# dev-agent-kit — harness-agnostic installer for Claude Code, OpenCode, and ~/.agents/skills.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DRY_RUN="${DRY_RUN:-}"
+TARGETS="agents,claude,opencode"
+INSTALL_GH_STACK=1
 
 say() { printf '%s\n' "$*"; }
 
@@ -11,18 +13,41 @@ usage() {
 	cat <<'EOF'
 Usage: ./scripts/install.sh [options]
 
-  Default: symlink Cursor/Claude/OpenCode commands, skills, and ticket reference doc.
+  Default targets: agents,claude,opencode
+    - agents:   ~/.agents/{skills,AGENTS.md,dev-agent-kit/{shared,templates,docs}}
+    - claude:   ~/.claude/{commands,skills,docs,CLAUDE.md} (Claude Code CLI + VS Code ext)
+    - opencode: ~/.config/opencode/{commands,skills,AGENTS.md} (OpenCode CLI + Desktop + VS Code ext)
 
 Options:
-  -h, --help           Show this help.
+  --targets=LIST   Comma-separated subset of: agents,claude,opencode,codex,cursor
+  --with-codex     Also sync regular prompt files to ~/.codex/prompts and ~/.codex/AGENTS.md
+  --with-cursor    Also install legacy ~/.cursor mirrors
+  --no-gh-stack    Skip checking/installing the optional github/gh-stack CLI extension
+  -h, --help       Show this help
 
 Environment:
-  DRY_RUN=1            Print actions only (no symlinks).
+  DRY_RUN=1        Print planned actions without writing or linking files
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
 	case "$1" in
+		--targets=*)
+			TARGETS="${1#*=}"
+			shift
+			;;
+		--with-codex)
+			TARGETS="${TARGETS},codex"
+			shift
+			;;
+		--with-cursor)
+			TARGETS="${TARGETS},cursor"
+			shift
+			;;
+		--no-gh-stack)
+			INSTALL_GH_STACK=0
+			shift
+			;;
 		-h | --help)
 			usage
 			exit 0
@@ -34,7 +59,12 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-link_file() {
+has_target() {
+	local want="$1"
+	[[ ",${TARGETS}," == *",${want},"* ]]
+}
+
+link_path() {
 	local src="$1" dest="$2"
 	if [[ -n "$DRY_RUN" ]]; then
 		say "[dry-run] ln -sfn $src -> $dest"
@@ -44,286 +74,231 @@ link_file() {
 	ln -sfn "$src" "$dest"
 }
 
-link_dir() {
-	local src="$1" dest="$2"
-	if [[ -n "$DRY_RUN" ]]; then
-		say "[dry-run] ln -sfn $src -> $dest"
-		return
-	fi
-	mkdir -p "$(dirname "$dest")"
-	ln -sfn "$src" "$dest"
-}
-
-# Inline writing-style into CLAUDE.md, CURSOR.md, Cursor rules, and CLAUDE.local.md (not command-only symlinks).
-install_global_writing_style() {
-	local body="$ROOT/templates/global/writing-style.md"
-	local claude_header="$ROOT/templates/global/CLAUDE.md"
-	local cursor_header="$ROOT/templates/global/CURSOR.md"
-
-	if [[ ! -f "$body" ]]; then
-		say "Missing $body — skip global writing style." >&2
-		return 1
-	fi
+patch_managed_doc() {
+	local dest="$1" header="$2"
+	local writing_body="$ROOT/templates/global/writing-style.md"
+	local commit_body="$ROOT/templates/global/commit-gate.md"
 
 	if [[ -n "$DRY_RUN" ]]; then
-		say "[dry-run] write ~/.claude/CLAUDE.md (header + writing-style body)"
-		say "[dry-run] write ~/.cursor/CURSOR.md (header + writing-style body)"
-		say "[dry-run] write ~/.cursor/rules/writing-style.mdc (frontmatter + body)"
-		say "[dry-run] patch ~/CLAUDE.local.md § Communication"
+		say "[dry-run] patch managed block in $dest"
 		return 0
 	fi
 
-	mkdir -p "$HOME/.claude" "$HOME/.cursor/rules"
-
-	cat "$claude_header" "$body" >"$HOME/.claude/CLAUDE.md"
-	cat "$cursor_header" "$body" >"$HOME/.cursor/CURSOR.md"
-
-	write_mdc() {
-		local dest="$1"
-		cat >"$dest" <<'FRONT'
----
-description: Concise technical writing — no em dashes, no filler, plain vocabulary
-alwaysApply: true
----
-
-# Writing style
-
-<!-- dev-agent-kit: managed by scripts/install.sh — edit templates/global/writing-style.md -->
-
-FRONT
-		cat "$body" >>"$dest"
-	}
-
-	write_mdc "$HOME/.cursor/rules/writing-style.mdc"
-	write_mdc "$ROOT/cursor/rules/writing-style.mdc"
-
-	python3 - "$HOME/CLAUDE.local.md" "$body" <<'PY'
+	mkdir -p "$(dirname "$dest")"
+	python3 - "$dest" "$header" "$writing_body" "$commit_body" <<'PY'
 import re
 import sys
 from pathlib import Path
 
-target = Path(sys.argv[1])
-body = Path(sys.argv[2]).read_text()
-section = "## Communication (all chat)\n\n" + body.rstrip() + "\n"
+dest = Path(sys.argv[1])
+header = Path(sys.argv[2]).read_text().rstrip()
+writing = Path(sys.argv[3]).read_text().rstrip()
+commit = Path(sys.argv[4]).read_text().rstrip()
 
-if target.is_file():
-    text = target.read_text()
-    pattern = r"## Communication \(all chat\).*?(?=\n## |\Z)"
-    if re.search(pattern, text, flags=re.DOTALL):
-        text = re.sub(pattern, section.rstrip() + "\n\n", text, count=1, flags=re.DOTALL)
-    else:
-        lines = text.splitlines(keepends=True)
-        insert_at = 1 if lines else 0
-        for i, line in enumerate(lines):
-            if line.startswith("## ") and i > 0:
-                insert_at = i
-                break
-        else:
-            insert_at = len(lines)
-        lines[insert_at:insert_at] = [section + "\n"]
-        text = "".join(lines)
-    target.write_text(text)
-else:
-    target.write_text("# CLAUDE.local.md\n\n" + section)
-PY
-
-	say "Global writing style: ~/.claude/CLAUDE.md · ~/.cursor/CURSOR.md · ~/.cursor/rules/writing-style.mdc · ~/CLAUDE.local.md § Communication"
-}
-
-# Inline commit-gate into CLAUDE.md, CURSOR.md, and commit-gate.mdc (alwaysApply).
-install_global_commit_gate() {
-	local body="$ROOT/templates/global/commit-gate.md"
-
-	if [[ ! -f "$body" ]]; then
-		say "Missing $body — skip global commit gate." >&2
-		return 1
-	fi
-
-	if [[ -n "$DRY_RUN" ]]; then
-		say "[dry-run] append commit-gate to ~/.claude/CLAUDE.md and ~/.cursor/CURSOR.md"
-		say "[dry-run] write ~/.cursor/rules/commit-gate.mdc"
-		return 0
-	fi
-
-	printf '\n' >>"$HOME/.claude/CLAUDE.md"
-	cat "$body" >>"$HOME/.claude/CLAUDE.md"
-	printf '\n' >>"$HOME/.cursor/CURSOR.md"
-	cat "$body" >>"$HOME/.cursor/CURSOR.md"
-
-	write_commit_mdc() {
-		local dest="$1"
-		cat >"$dest" <<'FRONT'
----
-description: Never git commit without AskQuestion approval and agreed message — including ad-hoc fix requests
-alwaysApply: true
----
-
-FRONT
-		cat "$body" >>"$dest"
-	}
-
-	write_commit_mdc "$HOME/.cursor/rules/commit-gate.mdc"
-	write_commit_mdc "$ROOT/cursor/rules/commit-gate.mdc"
-
-	say "Global commit gate: ~/.claude/CLAUDE.md · ~/.cursor/CURSOR.md · ~/.cursor/rules/commit-gate.mdc"
-}
-
-CURSOR_CMDS=(
-	adr.md
-	technical-exploration.md
-	jira-ticket.md
-	implement-ticket.md
-	ticket-plan.md
-	ticket-build.md
-	ticket-ship.md
-	commit.md
-	pull-request.md
-	split-to-prs.md
-	review.md
-	pr-triage.md
-	fix-pr-conflicts.md
-	review-pr.md
-	pr-review-artifact.md
-	session-start.md
-	session-stop.md
-	find-skills.md
-	worktree-parallel.md
-	linkify-code-refs.md
+start_marker = "<!-- dev-agent-kit:start -->"
+end_marker = "<!-- dev-agent-kit:end -->"
+managed_block = (
+    f"{start_marker}\n"
+    "## Communication (all chat)\n\n"
+    f"{writing}\n\n"
+    f"{commit}\n"
+    f"{end_marker}"
 )
 
-say "dev-agent-kit install (root: $ROOT)"
-say "Set DRY_RUN=1 to print actions only."
-say ""
+if dest.is_file():
+    existing = dest.read_text()
+    pattern = re.compile(
+        re.escape(start_marker) + r".*?" + re.escape(end_marker),
+        flags=re.DOTALL,
+    )
+    if pattern.search(existing):
+        updated = pattern.sub(lambda _: managed_block, existing, count=1)
+    else:
+        sep = "\n\n" if existing.strip() else ""
+        updated = existing.rstrip() + sep + managed_block + "\n"
+else:
+    updated = f"{header}\n\n{managed_block}\n"
 
-for f in "${CURSOR_CMDS[@]}"; do
-	link_file "$ROOT/cursor/commands/$f" "$HOME/.cursor/commands/$f"
-done
+dest.write_text(updated)
+PY
+}
 
-link_file "$ROOT/cursor/commands/README.md" "$HOME/.cursor/commands/README.md"
-
-# Shared snippets (kit-owned; always refresh)
-link_file "$ROOT/cursor/commands/_shared/README.md" "$HOME/.cursor/commands/_shared/README.md"
-link_file "$ROOT/cursor/commands/_shared/review-gate.md" "$HOME/.cursor/commands/_shared/review-gate.md"
-link_file "$ROOT/cursor/commands/_shared/pr-quality-gate.md" "$HOME/.cursor/commands/_shared/pr-quality-gate.md"
-link_file "$ROOT/cursor/commands/_shared/pr-title-convention.md" "$HOME/.cursor/commands/_shared/pr-title-convention.md"
-link_file "$ROOT/cursor/commands/_shared/workflow-speed.md" "$HOME/.cursor/commands/_shared/workflow-speed.md"
-link_file "$ROOT/cursor/commands/_shared/writing-style.md" "$HOME/.cursor/commands/_shared/writing-style.md"
-link_file "$ROOT/cursor/commands/_shared/code-comment-rules.md" "$HOME/.cursor/commands/_shared/code-comment-rules.md"
-link_file "$ROOT/cursor/commands/_shared/pr-parity-gate.md" "$HOME/.cursor/commands/_shared/pr-parity-gate.md"
-link_file "$ROOT/cursor/commands/_shared/gh-stack.md" "$HOME/.cursor/commands/_shared/gh-stack.md"
-link_file "$ROOT/cursor/commands/_shared/build-gate.md" "$HOME/.cursor/commands/_shared/build-gate.md"
-link_file "$ROOT/cursor/commands/_shared/a11y-gate.md" "$HOME/.cursor/commands/_shared/a11y-gate.md"
-link_file "$ROOT/cursor/commands/_shared/i18n-gate.md" "$HOME/.cursor/commands/_shared/i18n-gate.md"
-link_file "$ROOT/cursor/commands/_shared/core-rethink-gate.md" "$HOME/.cursor/commands/_shared/core-rethink-gate.md"
-link_file "$ROOT/cursor/commands/_shared/commit-gate.md" "$HOME/.cursor/commands/_shared/commit-gate.md"
-
-for f in "${CURSOR_CMDS[@]}"; do
-	link_file "$ROOT/claude/commands/$f" "$HOME/.claude/commands/$f"
-done
-
-link_file "$ROOT/claude/commands/_shared/README.md" "$HOME/.claude/commands/_shared/README.md"
-link_file "$ROOT/claude/commands/_shared/review-gate.md" "$HOME/.claude/commands/_shared/review-gate.md"
-link_file "$ROOT/claude/commands/_shared/pr-quality-gate.md" "$HOME/.claude/commands/_shared/pr-quality-gate.md"
-link_file "$ROOT/claude/commands/_shared/pr-title-convention.md" "$HOME/.claude/commands/_shared/pr-title-convention.md"
-link_file "$ROOT/claude/commands/_shared/workflow-speed.md" "$HOME/.claude/commands/_shared/workflow-speed.md"
-link_file "$ROOT/claude/commands/_shared/writing-style.md" "$HOME/.claude/commands/_shared/writing-style.md"
-link_file "$ROOT/claude/commands/_shared/code-comment-rules.md" "$HOME/.claude/commands/_shared/code-comment-rules.md"
-link_file "$ROOT/claude/commands/_shared/pr-parity-gate.md" "$HOME/.claude/commands/_shared/pr-parity-gate.md"
-link_file "$ROOT/claude/commands/_shared/gh-stack.md" "$HOME/.claude/commands/_shared/gh-stack.md"
-link_file "$ROOT/claude/commands/_shared/build-gate.md" "$HOME/.claude/commands/_shared/build-gate.md"
-link_file "$ROOT/claude/commands/_shared/a11y-gate.md" "$HOME/.claude/commands/_shared/a11y-gate.md"
-link_file "$ROOT/claude/commands/_shared/i18n-gate.md" "$HOME/.claude/commands/_shared/i18n-gate.md"
-link_file "$ROOT/claude/commands/_shared/core-rethink-gate.md" "$HOME/.claude/commands/_shared/core-rethink-gate.md"
-link_file "$ROOT/claude/commands/_shared/commit-gate.md" "$HOME/.claude/commands/_shared/commit-gate.md"
-
-# Every subdirectory of cursor/skills/ that contains SKILL.md.
-# Symlinked into both ~/.cursor/skills/ and ~/.claude/skills/.
-for skill_dir in "$ROOT/cursor/skills"/*/; do
-	[[ -f "${skill_dir}SKILL.md" ]] || continue
-	name="$(basename "${skill_dir%/}")"
-	link_dir "$ROOT/cursor/skills/$name" "$HOME/.cursor/skills/$name"
-	link_dir "$ROOT/cursor/skills/$name" "$HOME/.claude/skills/$name"
-done
-
-link_file "$ROOT/cursor/skills/README.md" "$HOME/.cursor/skills/README.md"
-link_file "$ROOT/cursor/skills/README.md" "$HOME/.claude/skills/README.md"
-
-# OpenCode (global): ~/.config/opencode/commands + skills are auto-discovered.
-# Uses the Cursor variants (no Claude `/title:` lines); their ~/.cursor/...
-# references resolve via the Cursor links above. Do not link _shared/ or
-# commands/README.md here: OpenCode registers every .md under commands/ as a
-# slash command, nested paths included, so _shared/ would add /_shared/*.
-for f in "${CURSOR_CMDS[@]}"; do
-	link_file "$ROOT/cursor/commands/$f" "$HOME/.config/opencode/commands/$f"
-done
-
-for skill_dir in "$ROOT/cursor/skills"/*/; do
-	[[ -f "${skill_dir}SKILL.md" ]] || continue
-	name="$(basename "${skill_dir%/}")"
-	link_dir "$ROOT/cursor/skills/$name" "$HOME/.config/opencode/skills/$name"
-done
-
-install_global_writing_style
-install_global_commit_gate
-
-# _shared copy for commands that @-include (header + same body as template)
 sync_shared_writing_style() {
-	local dest="$ROOT/cursor/commands/_shared/writing-style.md"
-	local header="# Writing style (shared — commands/skills)
-
-Same rules as **\`~/.claude/CLAUDE.md\`**, **\`~/.cursor/CURSOR.md\`**, **\`~/.cursor/rules/writing-style.mdc\`**, and **\`~/CLAUDE.local.md\`** § Communication.
-
-**Edit source:** \`templates/global/writing-style.md\` · then \`./scripts/install.sh\`.
-
----
-"
+	local dest="$ROOT/shared/writing-style.md"
+	local src="$ROOT/templates/global/writing-style.md"
 	if [[ -n "$DRY_RUN" ]]; then
-		say "[dry-run] refresh cursor/claude _shared/writing-style.md from template"
+		say "[dry-run] refresh shared/writing-style.md from templates/global/writing-style.md"
 		return 0
 	fi
 	{
-		printf '%s\n' "$header"
-		cat "$ROOT/templates/global/writing-style.md"
-	} >"$dest"
-	cp "$dest" "$ROOT/claude/commands/_shared/writing-style.md"
-}
-sync_shared_writing_style
+		cat <<'HDR'
+# Writing style (shared for commands and skills)
 
-mkdir -p "$HOME/.cursor/docs" "$HOME/.claude/docs"
-link_file "$ROOT/docs/implement-ticket-reference.md" "$HOME/.cursor/docs/implement-ticket-reference.md"
-link_file "$ROOT/docs/implement-ticket-reference.md" "$HOME/.claude/docs/implement-ticket-reference.md"
-link_file "$ROOT/docs/implement-ticket-reference.md" "$HOME/.config/opencode/docs/implement-ticket-reference.md"
-link_file "$ROOT/docs/PERSONAL_AI_WORKFLOWS.md" "$HOME/.cursor/PERSONAL_AI_WORKFLOWS.md"
+Same rules as `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, and `~/.agents/AGENTS.md`.
+
+**Edit source:** `templates/global/writing-style.md`, then re-run `./scripts/install.sh`.
+
+---
+
+HDR
+		cat "$src"
+	} >"$dest"
+}
+
+sync_codex_prompts() {
+	local prompts_dir="$HOME/.codex/prompts"
+	if [[ -n "$DRY_RUN" ]]; then
+		say "[dry-run] copy regular-file prompts from commands/*.md into $prompts_dir"
+		say "[dry-run] ensure project_doc_fallback_filenames = [\"CLAUDE.md\"] in ~/.codex/config.toml"
+		return 0
+	fi
+	mkdir -p "$prompts_dir"
+	for cmd in "$ROOT/commands"/*.md; do
+		local base
+		base="$(basename "$cmd")"
+		[[ "$base" == "README.md" ]] && continue
+		local dest="$prompts_dir/$base"
+		[[ -L "$dest" ]] && rm -f "$dest"
+		cp "$cmd" "$dest"
+	done
+
+	local cfg="$HOME/.codex/config.toml"
+	mkdir -p "$HOME/.codex"
+	python3 - "$cfg" <<'PY'
+import sys
+from pathlib import Path
+
+cfg = Path(sys.argv[1])
+line = 'project_doc_fallback_filenames = ["CLAUDE.md"]'
+if cfg.is_file():
+    text = cfg.read_text()
+    if "project_doc_fallback_filenames" in text:
+        sys.exit(0)
+    lines = text.splitlines(keepends=True)
+    insert_at = len(lines)
+    for idx, entry in enumerate(lines):
+        if entry.lstrip().startswith("["):
+            insert_at = idx
+            break
+    lines.insert(insert_at, line + "\n")
+    cfg.write_text("".join(lines))
+else:
+    cfg.write_text(line + "\n")
+PY
+}
+
+install_legacy_cursor() {
+	for cmd in "$ROOT/commands"/*.md; do
+		local base
+		base="$(basename "$cmd")"
+		link_path "$cmd" "$HOME/.cursor/commands/$base"
+	done
+	for skill_dir in "$ROOT/skills"/*/; do
+		[[ -f "${skill_dir}SKILL.md" ]] || continue
+		local name
+		name="$(basename "${skill_dir%/}")"
+		link_path "$ROOT/skills/$name" "$HOME/.cursor/skills/$name"
+	done
+	for f in "$ROOT/shared"/*.md; do
+		link_path "$f" "$HOME/.cursor/commands/_shared/$(basename "$f")"
+	done
+	link_path "$ROOT/docs/implement-ticket-reference.md" "$HOME/.cursor/docs/implement-ticket-reference.md"
+	patch_managed_doc "$HOME/.cursor/CURSOR.md" "$ROOT/templates/global/AGENTS.md"
+}
 
 install_gh_stack_extension() {
+	[[ "$INSTALL_GH_STACK" -eq 1 ]] || return 0
 	if ! command -v gh >/dev/null 2>&1; then
-		say "gh not found — skip gh-stack extension (install gh for /split-to-prs stacked PRs)."
+		say "gh not found: skipping optional gh-stack check (install gh for PR commands)."
 		return 0
 	fi
 	if gh stack --help >/dev/null 2>&1; then
-		say "gh-stack extension: already available."
+		say "gh-stack extension: already installed."
 		return 0
 	fi
-	say "Installing gh-stack extension (github/gh-stack) …"
-	if [[ -n "$DRY_RUN" ]]; then
-		say "[dry-run] gh extension install github/gh-stack"
-		return 0
-	fi
-	if gh extension install github/gh-stack; then
-		say "gh-stack extension installed."
-	else
-		say "gh-stack extension install failed — run manually: gh extension install github/gh-stack" >&2
-	fi
+	say "Optional: run 'gh extension install github/gh-stack' if you opt into stacked PRs."
 }
+
+say "dev-agent-kit install (root: $ROOT)"
+say "Targets: $TARGETS"
+[[ -n "$DRY_RUN" ]] && say "Mode: DRY_RUN=1 (no changes written)"
+say ""
+
+sync_shared_writing_style
+
+# 1. Canonical ~/.agents/ layer (cross-harness Agent Skills standard)
+if has_target "agents"; then
+	for skill_dir in "$ROOT/skills"/*/; do
+		[[ -f "${skill_dir}SKILL.md" ]] || continue
+		name="$(basename "${skill_dir%/}")"
+		link_path "$ROOT/skills/$name" "$HOME/.agents/skills/$name"
+	done
+	link_path "$ROOT/skills/README.md" "$HOME/.agents/skills/README.md"
+
+	for f in "$ROOT/shared"/*.md; do
+		link_path "$f" "$HOME/.agents/dev-agent-kit/shared/$(basename "$f")"
+	done
+	for f in "$ROOT/templates/sdlc"/*; do
+		link_path "$f" "$HOME/.agents/dev-agent-kit/templates/sdlc/$(basename "$f")"
+	done
+	for f in "$ROOT/docs"/*.md; do
+		link_path "$f" "$HOME/.agents/dev-agent-kit/docs/$(basename "$f")"
+	done
+
+	patch_managed_doc "$HOME/.agents/AGENTS.md" "$ROOT/templates/global/AGENTS.md"
+	say "Installed canonical layer: ~/.agents/skills, ~/.agents/dev-agent-kit, ~/.agents/AGENTS.md"
+fi
+
+# 2. Claude Code (standalone CLI + VS Code extension)
+if has_target "claude"; then
+	for cmd in "$ROOT/commands"/*.md; do
+		base="$(basename "$cmd")"
+		[[ "$base" == "README.md" ]] && continue
+		link_path "$cmd" "$HOME/.claude/commands/$base"
+	done
+	for skill_dir in "$ROOT/skills"/*/; do
+		[[ -f "${skill_dir}SKILL.md" ]] || continue
+		name="$(basename "${skill_dir%/}")"
+		link_path "$ROOT/skills/$name" "$HOME/.claude/skills/$name"
+	done
+	link_path "$ROOT/docs/implement-ticket-reference.md" "$HOME/.claude/docs/implement-ticket-reference.md"
+	patch_managed_doc "$HOME/.claude/CLAUDE.md" "$ROOT/templates/global/CLAUDE.md"
+	if [[ -f "$HOME/CLAUDE.local.md" ]]; then
+		patch_managed_doc "$HOME/CLAUDE.local.md" "$ROOT/templates/global/CLAUDE.md"
+	fi
+	say "Installed Claude Code: ~/.claude/commands, ~/.claude/skills, ~/.claude/CLAUDE.md"
+fi
+
+# 3. OpenCode (standalone CLI + Desktop app + VS Code extension)
+if has_target "opencode"; then
+	for cmd in "$ROOT/commands"/*.md; do
+		base="$(basename "$cmd")"
+		[[ "$base" == "README.md" ]] && continue
+		link_path "$cmd" "$HOME/.config/opencode/commands/$base"
+	done
+	for skill_dir in "$ROOT/skills"/*/; do
+		[[ -f "${skill_dir}SKILL.md" ]] || continue
+		name="$(basename "${skill_dir%/}")"
+		link_path "$ROOT/skills/$name" "$HOME/.config/opencode/skills/$name"
+	done
+	patch_managed_doc "$HOME/.config/opencode/AGENTS.md" "$ROOT/templates/global/AGENTS.md"
+	say "Installed OpenCode: ~/.config/opencode/commands, ~/.config/opencode/skills, ~/.config/opencode/AGENTS.md"
+fi
+
+# 4. Optional Codex target (--with-codex)
+if has_target "codex"; then
+	sync_codex_prompts
+	patch_managed_doc "$HOME/.codex/AGENTS.md" "$ROOT/templates/global/AGENTS.md"
+	say "Installed Codex: ~/.codex/prompts (regular files), ~/.codex/AGENTS.md, ~/.codex/config.toml"
+fi
+
+# 5. Optional legacy Cursor target (--with-cursor)
+if has_target "cursor"; then
+	install_legacy_cursor
+	say "Installed legacy Cursor mirrors: ~/.cursor/commands, ~/.cursor/skills, ~/.cursor/CURSOR.md"
+fi
 
 say ""
 install_gh_stack_extension
-
 say ""
-say "Done. Commands expect:"
-say "  - Skills at ~/.cursor/skills/<each folder with SKILL.md> and ~/.claude/skills/<same> (see cursor/skills/README.md)"
-say "  - OpenCode: commands at ~/.config/opencode/commands/*.md, skills at ~/.config/opencode/skills/<each folder with SKILL.md>"
-say "  - Ticket reference: ~/.cursor/docs/implement-ticket-reference.md (and ~/.claude/docs/ mirror)"
-say "  - Jira skill scripts: ~/.cursor/skills/jira-ticket/scripts/*.py"
-say ""
-say "Prerequisites (optional): acli (Jira), gh (pull requests). gh-stack is installed when gh is present."
+say "Done. Verify repository integrity anytime with: python3 scripts/validate-skills.py"

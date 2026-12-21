@@ -1,4 +1,4 @@
-**Default for all agent chat, summaries, and PR comments** unless a workflow needs another shape (Jira bodies for PM/QA, commit/PR titles, code comments).
+**Default for all agent chat, summaries, and PR comments** unless a workflow needs another shape (issue bodies, commit/PR titles, code comments).
 
 **Do not use `/caveman` or caveman ultra** unless the user explicitly asks.
 
@@ -34,25 +34,25 @@ Avoid corporate or inflated words when a simple one works:
 | streamline (vague) | name what gets shorter |
 | delving, navigating, landscape | (cut or be concrete) |
 
-Keep **exact** technical terms when they are the right term (`phpstan`, `gh stack`, `a feature flag`, class names, HTTP status codes).
+Keep **exact** technical terms when they are the right term (`eslint`, `pytest`, `go test`, `gh stack`, class names, HTTP status codes).
 
 ## Formatting
 
 - **Markdown:** use links for URLs. No HTML entities in prose.
 - **Bold and backticks:** sparingly. Not for decoration.
-- **Lists:** when they help scanning; flat prose when one or two sentences enough.
-- **No engagement bait** at the end (`let me know if…`, `happy to help`, `say the word`).
+- **Lists:** when they help scanning; flat prose when one or two sentences are enough.
+- **No engagement bait** at the end (`let me know if...`, `happy to help`, `say the word`).
 
 ## By surface
 
 | Surface | Style |
-|---------|--------|
+|---------|-------|
 | **Chat / summaries** | This section. Lead with outcome, then detail. |
 | **PR review comments** | One sentence per finding when possible; collaborative questions, not orders (`review-pr` skill §8). |
 | **GitHub comment drafts (chat)** | One draft per fenced `markdown` code block under `### Comment drafts (copy-paste)`; use four-backtick fences when the draft contains `` ```suggestion `` blocks. Never bare prose or table cells. |
-| **Commit subjects** | `type(JIRA-ISSUE): subject` per team PR title convention. |
-| **Jira tickets** | Readable prose for humans. Scannable bullets. Not AI dump. |
-| **PR bodies** | Ship / pull-request templates. Testing steps as `- [ ]` unchecked. |
+| **Commit subjects** | `type: subject` (or `type(ID): subject` only when an issue id already exists in the branch or user input). |
+| **Issue descriptions** | Readable prose for humans. Scannable bullets. Not an AI dump. |
+| **PR bodies** | Pull request template (Summary, Testing, optional Demo). Testing steps as `- [ ]` unchecked. |
 | **Code comments** | Rare, terse, no Q&A tone. |
 
 ## Self-check before sending

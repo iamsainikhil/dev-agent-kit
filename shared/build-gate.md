@@ -1,6 +1,6 @@
 # Build gate (shared)
 
-Referenced by `/ticket-ship` §7a, `/pull-request`, and `/split-to-prs`.
+Referenced by `/sdlc-ship`, `/ticket-ship` §7a, `/pull-request`, and `/split-to-prs`.
 
 **When:** Before opening a pull request or marking it ready, if the diff touches code the project's CI builds.
 
@@ -14,4 +14,4 @@ Referenced by `/ticket-ship` §7a, `/pull-request`, and `/split-to-prs`.
 
 **Chained slices:** run the build on each slice branch tip before opening that slice's pull request.
 
-**Local iteration:** use the project's dev server during `/ticket-build`. That does not replace this gate.
+**Local iteration:** use the project's dev server during `/sdlc-build` or `/ticket-build`. That does not replace this gate.

@@ -1,6 +1,6 @@
 # PR title convention
 
-Referenced by `/pull-request`, `/ticket-ship` §7f, `/split-to-prs`, `gh-stack.md`, and `pr-quality-gate.md`.
+Referenced by `/pull-request`, `/sdlc-ship`, `/ticket-ship`, `/split-to-prs`, `gh-stack.md`, and `pr-quality-gate.md`.
 
 Default:
 
@@ -8,7 +8,7 @@ Default:
 <type>: <subject>
 ```
 
-When the branch name already contains an id matching `[A-Z]{2,}-\d+`, or the user already supplied one:
+When the branch name already contains an id matching `[A-Z]{2,}-\d+` or `#\d+`, or the user already supplied one:
 
 ```text
 <type>(<ID>): <subject>
@@ -16,7 +16,7 @@ When the branch name already contains an id matching `[A-Z]{2,}-\d+`, or the use
 
 - **type** is one of: `feat`, `fix`, `revert`, `refactor`, `chore`, `ci`, `test`, `docs`
 - **ID** is that existing key. Do not ask for one. Do not invent one.
-- **subject** is a short summary
+- **subject** is a short summary.
 
 **Examples:**
 
@@ -31,4 +31,4 @@ When the branch name already contains an id matching `[A-Z]{2,}-\d+`, or the use
 - If a branch prefix such as `feat/` disagrees with the diff, trust the diff and say so briefly.
 - Subject: imperative, lowercase after `: `, no trailing period, full title at most 72 characters.
 - Do not leave auto-generated `gh stack submit --auto` titles in place.
-- Propose 3 subject variants (user-visible, technical, concise) with the same prefix. AskQuestion labels only.
+- Propose 3 subject variants (user-visible, technical, concise) with the same prefix. Use exact subject lines as confirmation option labels.
