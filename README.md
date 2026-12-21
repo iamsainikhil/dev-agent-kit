@@ -1,11 +1,12 @@
 # dev-agent-kit
 
-Slash commands for Cursor and Claude Code. They cover the moments an agent usually skips: reading what exists, waiting for a plan, and asking before the commit.
+**Harness-agnostic Agent Skills, shared safety gates, slash commands, and a personal-project SDLC suite (`/sdlc-*`) built for Claude Code and OpenCode** (standalone CLI, Desktop, and VS Code extensions).
 
-An agent can draft the ticket, name the branch, write the code, and open the pull request in one run. That is fast, and it is how you get a 40-file diff with a summary you did not write. This kit splits that run into commands you can refuse.
+An agent can invent requirements, write 40 files, commit, and open a pull request in one run. That feels fast until you spend an hour undoing silent assumptions. This kit splits the work into clear, verifiable stages with explicit gates you can approve, revise, or refuse.
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#personal-sdlc">Personal SDLC</a> ·
   <a href="#pick-a-command">Pick a command</a> ·
   <a href="#workflows">Workflows</a> ·
   <a href="#repository-layout">Layout</a>
@@ -20,49 +21,88 @@ chmod +x scripts/install.sh
 ./scripts/install.sh
 ```
 
-Then type `/` in Cursor and pick a command. The same files are linked into `~/.claude/commands/` for Claude Code. `DRY_RUN=1 ./scripts/install.sh` prints the links and writes nothing.
+Preview without modifying `$HOME`: `DRY_RUN=1 ./scripts/install.sh`.
 
-<details>
-<summary><strong>First-time checklist</strong></summary>
+One installer wires three layers by default (add `--with-codex` if you also use Codex):
 
-1. Clone this repo to a path you will keep. The install uses symlinks, so moving the clone breaks every command.
-2. Run `./scripts/install.sh`.
-3. Install [GitHub CLI](https://cli.github.com/) (`gh`) before any command that opens a pull request. Install the Atlassian CLI (`acli`) if the agent should read or write Jira.
-4. Skim [Pick a command](#pick-a-command), then the longer maps: [commands](cursor/commands/README.md), [skills](cursor/skills/README.md), [workflows](docs/PERSONAL_AI_WORKFLOWS.md).
+- **Claude Code (CLI + VS Code extension):** slash commands in `~/.claude/commands/`, skills in `~/.claude/skills/`, and managed global rules in `~/.claude/CLAUDE.md`.
+- **OpenCode (CLI + Desktop + VS Code extension):** slash commands in `~/.config/opencode/commands/`, skills in `~/.config/opencode/skills/`, and managed global rules in `~/.config/opencode/AGENTS.md`.
+- **Cross-harness standard (`~/.agents/`):** canonical skills in `~/.agents/skills/`, shared gates and SDLC templates in `~/.agents/dev-agent-kit/`, and `~/.agents/AGENTS.md` (auto-discovered by OpenCode, Codex, Gemini CLI, Amp, Windsurf, and other Agent Skills runtimes).
 
-</details>
+See [INSTALL.md](INSTALL.md) for VS Code extension settings, `--targets=...` filtering, and optional CLI prerequisites (`gh`, `acli`).
+
+## Personal SDLC
+
+Built from scratch for personal, indie, and open-source repositories. No Jira, no external wiki, and no corporate ceremony required: specs, plans, and immutable decisions live right inside your repo under `docs/sdlc/`.
+
+```mermaid
+flowchart LR
+  Init["/sdlc-init"] --> Spec["/sdlc-spec\nspec.md"]
+  Spec --> Review["/sdlc-review\n(optional deep)"]
+  Review --> Plan["/sdlc-plan\nplan.md"]
+  Plan --> Build["/sdlc-build\nslice + tests + verifier"]
+  Build -->|next slice| Build
+  Build --> Ship["/sdlc-ship\naudit + review + PR/merge"]
+```
+
+| Command | What it does |
+| :--- | :--- |
+| `/sdlc-init` | Creates `.sdlc/config.json` + `docs/sdlc/` and auto-detects test, lint, typecheck, and build commands |
+| `/sdlc-spec` | Grounded discovery interview -> `docs/sdlc/<feature>/spec.md` with testable `AC-*` rules |
+| `/sdlc-plan` | Codebase-researched slice plan with exact files and verify commands -> `docs/sdlc/<feature>/plan.md` |
+| `/sdlc-review` | Read-only audit of spec/plan/decisions (add `deep` for a fresh read-only subagent pass) |
+| `/sdlc-build` | Builds one slice at a time, runs tests, spawns an independent read-only verifier, stops at the commit gate |
+| `/sdlc-decision` | Records a lightweight immutable trade-off under `docs/sdlc/<feature>/decisions/YYYY-MM-DD-<slug>.md` |
+| `/sdlc-status` | Read-only dashboard of every feature's stage, slice progress, open questions, branch/PR, and next command |
+| `/sdlc-ship` | Audits every `AC-*`, runs review and build gates, marks docs shipped, and optionally opens a PR |
+
+Full walkthrough and workflow modes (`branch-and-pr`, `branch-only`, `direct`): [docs/sdlc-guide.md](docs/sdlc-guide.md).
 
 ## Pick a command
 
 | You are here | Type this |
 | :--- | :--- |
-| The diff is ready and you want to read the message before it lands | `/commit` |
-| The branch is committed and you want a pull request | `/pull-request` |
-| You want eyes on the branch before any commit | `/review` |
-| The branch is past 15 files and the review would be a novel | `/split-to-prs` |
-| The pull request is open, CI is red, comments are waiting | `/pr-triage` |
-| GitHub says conflicts, and your checkout is a different branch | `/fix-pr-conflicts` |
-| Someone else's pull request needs a real review | `/review-pr` |
-| The diff is large and reviewers need a map, not a wall of files | `/pr-review-artifact` |
-| An ADR would be a guess until you list what the code does today | `/technical-exploration`, then `/adr` |
-| A doc says `File.php:67` and nobody can click it | `/linkify-code-refs` |
-| You want a receipt for the session: what you did, which client, which commands | `/session-start`, then `/session-stop` |
-| You do have a tracker, and the agent is already editing files | `/ticket-plan`, then `/ticket-build`, then `/ticket-ship` |
+| Starting structured feature work in a personal repo | `/sdlc-init`, then `/sdlc-spec`, `/sdlc-plan`, `/sdlc-build`, `/sdlc-ship` |
+| Returning to a project and want to see where features stand | `/sdlc-status` |
+| Diff is ready and you want to pick the commit subject | `/commit` |
+| Branch is committed and you want a pull request | `/pull-request` |
+| Want multi-angle verified findings before opening a PR | `/review` |
+| Branch crossed 15 files and needs reviewable slices | `/split-to-prs` |
+| Open PR has failing CI, conflicts, or review comments | `/pr-triage` |
+| PR has merge conflicts while you are on another branch | `/fix-pr-conflicts` |
+| Reviewing someone else's pull request | `/review-pr` |
+| Large PR needs a shareable HTML decision-risk map | `/pr-review-artifact` |
+| Need a codebase inventory before writing a full ADR | `/technical-exploration`, then `/adr` |
+| Markdown doc has bare `file.ts:42` refs to make clickable | `/linkify-code-refs` |
+| Running two agents in parallel on the same repo | `/worktree-parallel` |
+| Want a session receipt (surface, models, commands) | `/session-start`, then `/session-stop` |
+| Working from an existing GitHub Issue or Jira ticket | `/ticket-plan`, `/ticket-build`, `/ticket-ship` |
 
-Personal work does not need an issue id. Branch names look like `you/invoice-export`. `/commit` and `/pull-request` are the whole loop. `/ticket-plan` exists for the days a tracker is actually in play, and it stops after the plan.
+Personal work never requires an issue id. Commit and PR titles default to `type: subject` (adding `(<ID>)` only when an issue id already exists in the branch or your prompt).
 
 ## What the commands refuse to do
 
-- Commit without a message you picked. "Fix the tests" edits and re-runs. The commit still waits for the subject you choose.
-- Show a plan and ask for approval in the same turn. The plan lands in chat first. The question comes after you have seen it.
-- Open one pull request for a branch that grew past 15 files. `/ticket-ship` asks for a split. `/split-to-prs` cuts it into pull requests a person can finish.
-- Resolve conflicts in the checkout you are using for something else. `/fix-pr-conflicts` uses a separate worktree, then hands the pull request back.
-
-Pull request titles are `type: subject`. If the branch already contains an id such as `PROJ-123`, the title may be `type(PROJ-123): subject`. The commands do not ask you to invent one. Bodies follow [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): Summary, Testing, and an optional Demo.
+- **Commit or push without explicit approval.** Asking an agent to "fix the tests" or "fix CI" edits and re-runs checks; committing still shows the diff, proposes 3 subjects, and waits for your pick (`shared/commit-gate.md`). Push is always a separate gate.
+- **Hide a spec or plan behind an approval modal.** Full text is printed first so you read it before approving.
+- **Dump raw subagent noise.** Review findings are verified against the actual code and sibling tests before you see them (`shared/review-gate.md`).
+- **Open a 40-file monolithic PR by default.** Over 15 files hands off to `/split-to-prs` with mandatory file-parity verification so no file gets dropped.
+- **Switch your active checkout to fix another PR's conflicts.** `/fix-pr-conflicts` isolates the merge in a separate git worktree.
 
 ## Workflows
 
-### Decide, then write the ADR
+### Quick change (no tracker, no spec)
+
+```mermaid
+flowchart LR
+  W["Branch you/short-desc"] --> R["/review (optional)"]
+  R --> C["/commit"]
+  C --> Size{">15 files?"}
+  Size -->|no| P["/pull-request"]
+  Size -->|yes| Split["/split-to-prs"]
+  Split --> P
+```
+
+### Decide, then write an ADR
 
 ```mermaid
 flowchart LR
@@ -71,80 +111,52 @@ flowchart LR
   C --> D["docs/adr/*.md"]
 ```
 
-Exploration is the inventory: routes, APIs, tests, and the gotcha that would make the ADR wrong. The ADR is the decision, the alternatives, and what is still open.
-
-### A change, no tracker
-
-```mermaid
-flowchart LR
-  W["Branch you/short-desc"] --> C["/commit"]
-  C --> Size{">15 files?"}
-  Size -->|no| P["/pull-request"]
-  Size -->|yes| Split["/split-to-prs"]
-  Split --> P
-```
-
-Commit shows the diff and waits for a subject. The pull request is Summary, Testing, and a Demo only when there is something to show.
-
-### When you use a tracker
-
-```mermaid
-flowchart LR
-  P["/ticket-plan"] --> B["/ticket-build"]
-  B --> S["/ticket-ship"]
-  S --> Size{">15 files?"}
-  Size -->|no| PR["Pull request"]
-  Size -->|yes| Split["/split-to-prs"]
-  Split --> PR
-  PR --> T["/pr-triage"]
-```
-
-Plan names a branch like `you/PROJ-123-short-desc` and lists real paths. Build implements that list and adds tests. Ship reviews, commits, merges the latest default branch, pushes, and opens the pull request. Skip this path when there is no issue to read.
-
 ### Review someone else's pull request
 
 ```mermaid
 flowchart LR
-  URL["PR URL or number"] --> R["/review-pr"]
-  R --> Post["Comments, after you approve the draft"]
+  URL["PR URL or #"] --> R["/review-pr"]
+  R --> Post["Verified copy-paste drafts, posted only on approval"]
 ```
 
-`/review` is the same kind of pass on your own branch, before any commit. `/pr-review-artifact` is the other shape: one HTML file with the decision points, for a reviewer who will not read forty files in order.
+## Global writing & commit rules
 
-## Where to read next
-
-| If you want | Open |
-| :--- | :--- |
-| The command list with the pipeline | [cursor/commands/README.md](cursor/commands/README.md) |
-| What each skill actually does | [cursor/skills/README.md](cursor/skills/README.md) |
-| A session, start to stop | [docs/PERSONAL_AI_WORKFLOWS.md](docs/PERSONAL_AI_WORKFLOWS.md) |
-| Indexes for Cursor and Claude | [docs/](docs/README.md) |
-| Install paths and CLIs | [INSTALL.md](INSTALL.md) |
-
-## Caveman (optional)
-
-Global writing rules are generated from `templates/global/writing-style.md` into `~/.claude/CLAUDE.md`, `~/.cursor/CURSOR.md`, and `~/.cursor/rules/writing-style.mdc`. Edit the template, then re-run `./scripts/install.sh`. The rules are short on purpose: complete sentences, no filler, no em dashes.
+`./scripts/install.sh` injects managed sections from `templates/global/writing-style.md` and `templates/global/commit-gate.md` into `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, and `~/.agents/AGENTS.md` without overwriting your existing notes: concise technical prose, complete sentences, no em dashes, no filler, and no silent commits.
 
 ## Repository layout
 
-```
+```text
 dev-agent-kit/
 ├── README.md
 ├── INSTALL.md
 ├── LICENSE
-├── scripts/install.sh
-├── docs/
 ├── .github/PULL_REQUEST_TEMPLATE.md
-├── cursor/commands/    # /command files and _shared gates
-├── cursor/skills/      # SKILL.md the commands follow
-└── claude/commands/    # same commands, Claude Code frontmatter
+├── scripts/
+│   ├── install.sh             # wires ~/.agents, ~/.claude, ~/.config/opencode (optional --with-codex)
+│   └── validate-skills.py     # validates skills, commands, shared refs, SDLC templates, and hygiene
+├── skills/                    # 26 canonical Agent Skills (8 sdlc-* + 18 git/PR/docs/tracker skills)
+├── commands/                  # 28 thin slash-command routers (Claude Code + OpenCode)
+├── shared/                    # 15 harness-agnostic workflow gates + harness-adapter.md
+├── templates/
+│   ├── global/                # AGENTS.md, CLAUDE.md, writing-style.md, commit-gate.md
+│   └── sdlc/                  # starter config.json, spec.md, plan.md, decision.md
+└── docs/                      # sdlc-guide.md, PERSONAL_AI_WORKFLOWS.md, commands-catalog.md
 ```
 
-Commands are the buttons. Skills are the instructions the agent follows after you press one. `_shared/` is neither: small snippets several commands include, such as the commit gate and the 15-file rule.
+## Where to read next
+
+| Topic | File |
+| :--- | :--- |
+| Personal SDLC walkthrough | [docs/sdlc-guide.md](docs/sdlc-guide.md) |
+| Full command catalog | [docs/commands-catalog.md](docs/commands-catalog.md) |
+| All 26 Agent Skills | [skills/README.md](skills/README.md) |
+| Harness tool mapping (Claude Code, OpenCode, Codex) | [shared/harness-adapter.md](shared/harness-adapter.md) |
+| End-to-end workflow shapes | [docs/PERSONAL_AI_WORKFLOWS.md](docs/PERSONAL_AI_WORKFLOWS.md) |
+| Multi-harness install & VS Code setup | [INSTALL.md](INSTALL.md) |
 
 ## Customizing
 
-Edit the markdown, then re-run `./scripts/install.sh`. A command is `cursor/commands/<name>.md` (and the Claude twin). A skill is `cursor/skills/<name>/SKILL.md`. Keep the filenames. Other commands link to them.
+Edit any skill under `skills/<name>/SKILL.md`, shared gate under `shared/`, template under `templates/`, or router under `commands/`. Run `python3 scripts/validate-skills.py` to check references and hygiene, then re-run `./scripts/install.sh` to refresh global installs.
 
 ## License
 

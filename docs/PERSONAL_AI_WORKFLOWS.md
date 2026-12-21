@@ -1,65 +1,60 @@
 # Personal AI workflows
 
-Five ways a session goes. The first one is the default. It does not need a tracker, a ticket id, or a Jira host.
+Six ways a session goes in Claude Code or OpenCode. Personal SDLC and the no-tracker git loop are first-class defaults; an external tracker is strictly optional.
 
-## 1. A change, no ticket
+## 1. Personal SDLC (spec -> plan -> build -> ship)
 
-You have a branch and a diff. That is enough.
+Best for any personal feature larger than a quick fix (new capability, refactor, weekend SaaS build, OSS feature). Everything lives in-repo under `docs/sdlc/`.
+
+1. Once per repo: `/sdlc-init` to detect your test, lint, typecheck, and build commands into `.sdlc/config.json`.
+2. `/sdlc-spec <feature-id> <idea or #issue>`: focused discovery interview grounded in your repo -> `docs/sdlc/<feature-id>/spec.md`.
+3. Optional: `/sdlc-review <feature-id> spec` to catch untestable criteria or missing edge cases.
+4. `/sdlc-plan <feature-id>`: codebase-researched slice plan with exact files and verify commands -> `docs/sdlc/<feature-id>/plan.md`.
+5. `/sdlc-build <feature-id>`: executes one slice at a time, runs tests, launches a fresh read-only verifier subagent, and stops at `commit-gate.md`.
+6. Record meaningful trade-offs along the way with `/sdlc-decision`. Check progress across features anytime with `/sdlc-status`.
+7. `/sdlc-ship <feature-id>`: audits acceptance criteria, runs the review and build gates, marks docs shipped, and optionally opens a PR (or splits if >15 files).
+
+Full guide: [sdlc-guide.md](sdlc-guide.md).
+
+## 2. Quick change, no tracker and no spec
+
+You already have a branch and a small diff.
 
 1. Name the branch `you/short-desc`. No issue id required.
-2. `/review` if you want findings before anything is committed.
-3. `/commit`. You see the diff and three subjects. The message is `type: subject`.
-4. `/pull-request`. Title matches the commit style. Body is Summary, Testing, and a Demo only when there is something to show.
-5. If the diff crossed 15 files, stop and `/split-to-prs`, then `/pr-triage` on each pull request.
-6. `/session-start` and `/session-stop` if you want a receipt. The label can be a short name. `none` is a valid label.
+2. `/review` if you want multi-angle verified findings before committing.
+3. `/commit`: review the diff, pick from 3 subjects (`type: subject`), confirm.
+4. `/pull-request`: conventional title, Summary, Testing, optional Demo (`--attach`).
+5. If the diff passed 15 files, `/split-to-prs`, then `/pr-triage` on open PRs.
 
-`/ticket-plan` has nothing to read in this path. Do not invent an issue so the command has an argument.
+## 3. Already-built large branch
 
-## 2. The branch is already built
+You built and validated a feature on one integration branch and it crossed 15 files.
 
-The code is on an integration branch and you trust it enough to cut it up.
+Run `/split-to-prs`. Chained slices default to sequential-draft PRs (first PR ready, the rest draft, each <=15 files, each independently built and tested). `gh stack` is opt-in only. Every split finishes with §4f file-parity verification so no file is dropped silently.
 
-Validate on that branch. Then `/split-to-prs`. The default is sequential draft pull requests: the first is ready for review, the rest stay draft, each at most 15 files. Stacked PRs (`gh stack`) are opt-in. `/pr-triage` each one as review comes in.
+## 4. Reviewing someone else's pull request
 
-Titles stay `type: subject` unless the branch already carries an id.
+- `/review-pr <URL or #>`: runs parallel read-only reviewers, grinds every finding against actual code, and outputs copy-paste fenced Markdown comment drafts (nothing is posted without your approval).
+- `/pr-review-artifact <URL or #>`: generates one self-contained HTML page mapping human decision points, risks, and annotated diff hunks.
 
-## 3. Someone else's pull request
+## 5. Deep architecture before code
 
-`/review-pr <URL or number>`.
+`/technical-exploration`, then `/adr`, then `/linkify-code-refs` if the doc cites bare `file.ext:line` references.
 
-You get findings that were checked against the code, written as comments you can post. Nothing is posted until you approve the draft.
+## 6. Optional external issue tracker (GitHub Issues or Jira)
 
-If the diff is too wide to review as a file list, `/pr-review-artifact` builds one HTML page: what changed, where the decisions are, what you are being asked to accept.
+When an issue already exists:
 
-`/review` is the same kind of pass on your branch, before a commit exists. `/pr-triage` is what you run after your own pull request is open.
+1. `/ticket-plan #42` (or `PROJ-123` with `acli`): reads the issue, clarifies ambiguity, verifies branch, outputs a file-grounded plan, and stops before approval.
+2. `/ticket-build`: checks branch guard, builds core behavior first, waits for validation (switching to `core-rethink-gate.md` if bugs recur), then adds focused tests.
+3. `/ticket-ship`: premise check, 15-file check, grouped commits, parallel review gate, merge default, push confirmation, PR.
 
-## 4. Architecture, before any code
+## Where the shared rules live
 
-`/technical-exploration`, then `/adr`, then `/linkify-code-refs` if the notes cite `File.php:67`.
-
-Exploration is the inventory of what exists. The ADR is the decision and the alternatives. Linkify makes the citations clickable. A ticket is optional context, not a required input.
-
-## 5. When you do use a tracker
-
-This is the optional path. Use it when an issue already exists.
-
-1. `/ticket-plan PROJ-123`. You get the issue in prose, the open questions, a branch name (`you/PROJ-123-short-desc`), and a plan that names real files.
-2. Approve, revise, or decline. Approval is a later turn, after the plan is visible.
-3. `/ticket-build`. Core behavior first, then tests.
-4. `/ticket-ship`. Review, commits you picked, merge the latest default branch, push, open the pull request.
-5. `/jira-ticket` when the work is the issue text itself, not the code. It asks for the project key. It does not start a branch.
-
-`/implement-ticket` is step 1 alone. It will not build.
-
-If the branch name contains an id, commit and pull request titles may be `type(PROJ-123): subject`. With no id, they stay `type: subject`. The commands do not ask you to make one up.
-
-## Where the rules live
-
-| Rule | File |
+| Rule | Canonical file |
 | :--- | :--- |
-| No commit without a message you chose | `cursor/commands/_shared/commit-gate.md` |
-| Title `type: subject`, id only when one already exists | `cursor/commands/_shared/pr-title-convention.md` |
-| Body: Summary, Testing, optional Demo | `.github/PULL_REQUEST_TEMPLATE.md` |
-| Stop and split past 15 files | `cursor/commands/_shared/pr-quality-gate.md` |
-
-Command index: [`cursor/commands/README.md`](../cursor/commands/README.md). Skill index: [`cursor/skills/README.md`](../cursor/skills/README.md).
+| Tool & path mapping (Claude Code, OpenCode, Codex) | [`shared/harness-adapter.md`](../shared/harness-adapter.md) |
+| No commit or push without confirmation | [`shared/commit-gate.md`](../shared/commit-gate.md) |
+| Title `type: subject` (id optional) | [`shared/pr-title-convention.md`](../shared/pr-title-convention.md) |
+| Max 15 files per PR, test bar, Demo `--attach` | [`shared/pr-quality-gate.md`](../shared/pr-quality-gate.md) |
+| Parallel reviewers & self-verify grind | [`shared/review-gate.md`](../shared/review-gate.md) |

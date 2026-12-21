@@ -13,16 +13,15 @@ Authoritative slim commands: `ticket-plan.md`, `ticket-build.md`, `ticket-ship.m
 
 ---
 
-## Cursor runtime
+## Harness runtime (Claude Code, OpenCode, and Agent Skills hosts)
 
-- Split workflow: inject only the active `/ticket-*` command — do not load all three in one turn.
-- No nested `Skill({ skill: "commit" })` — `/ticket-ship` has inline 7c/7f; do not `Read` `commit.md` / `pull-request.md` during ship (duplicates tokens).
-- **AskQuestion:** `title` + `questions[{ id, prompt, allow_multiple, options[{ id, label }] }]`.
-- **Plan approval (`/ticket-plan`, `/implement-ticket`):** full plan in chat on turn 1, **end turn**, AskQuestion on turn 2 only — never same turn (Cursor hides plan behind modal).
-- Commit-msg and PR-title options: **`label` only** (no per-option descriptions — they leak into git/gh).
-- If AskQuestion unavailable: numbered options in chat; wait for explicit pick.
+- Split workflow: load only the active `/ticket-*` skill rather than reading all three at once.
+- `/ticket-ship` runs commit and PR steps inline; do not load `skills/commit/SKILL.md` or `skills/pull-request/SKILL.md` during ship.
+- **Confirmation gates:** use the host's structured question tool (`~/.agents/dev-agent-kit/shared/harness-adapter.md`: `AskUserQuestion` in Claude Code, `question` in OpenCode, or numbered options in chat when headless).
+- **Plan approval (`/ticket-plan`, `/implement-ticket`):** output the full plan in chat first and end the turn before running the approval confirmation so the user reads the plan before approving.
+- Commit-msg and PR-title options: exact subject lines only.
 
-Standalone: `/commit` → `~/.cursor/commands/commit.md` (supports **focused multi-commit** when >15 files); `/pull-request` → `~/.cursor/commands/pull-request.md`.
+Standalone: `/commit` (`~/.agents/skills/commit/SKILL.md`, supports focused multi-commit when >15 files); `/pull-request` (`~/.agents/skills/pull-request/SKILL.md`).
 
 ---
 
@@ -60,13 +59,13 @@ Mandatory even if ticket looks clear — state "no questions" + rationale, then 
 
 ### Phase 3 — Present plan, then approve (two turns)
 
-**Order is mandatory (Cursor UI):**
-1. **Turn 1:** Draft plan (TodoWrite + full markdown in the assistant message). **End the turn.** No AskQuestion, no tools after the plan text.
-2. **Turn 2+:** AskQuestion `Plan approval` only after the plan is a **prior completed assistant message**. Never batch plan + AskQuestion in one turn — Cursor shows the modal before the plan.
+**Order is mandatory:**
+1. **Turn 1:** Draft plan (full markdown in the assistant message). **End the turn.** No confirmation modal in the same turn.
+2. **Turn 2+:** Run `Plan approval` confirmation (`harness-adapter.md`) only after the plan is visible in a prior assistant message.
 
-**Plan message must include:** branch name · Jira link · intent · numbered **Core** steps with real paths · **Tests** section (if applicable) · **Accessibility** section (if UI — per **`a11y-gate.md`**) · **i18n** section (if user-visible copy — per **`i18n-gate.md`**) · risks/open items · file-count estimate.
+**Plan message must include:** branch name, issue link, intent, numbered **Core** steps with real paths, **Tests** section (if applicable), **Accessibility** (`a11y-gate.md`) and **i18n** (`i18n-gate.md`) if UI/copy changed, risks/open items, and file-count estimate.
 
-**AskQuestion `Plan approval`:** **Approve** | **Revise** | **Decline** | **Other** (free-text revision notes in the input field). Skip AskQuestion when the user already replied in chat with an explicit choice.
+**Confirm `Plan approval`:** **Approve** | **Revise** | **Decline**. Skip confirmation when the user already replied in chat with an explicit choice.
 
 | Choice | Action |
 |--------|--------|
@@ -81,7 +80,7 @@ Mandatory even if ticket looks clear — state "no questions" + rationale, then 
 
 ### Phase 4-pre — Branch check (required, before any edit)
 
-Every `/ticket-build` invocation — including a fresh chat that resumes an already-approved plan — verifies `git rev-parse --abbrev-ref HEAD` before touching a file. On `master`/`main`: halt, checkout (or create off `origin/<default>`) the branch the plan named in `/ticket-plan` §3 — never write core code on default. On a feature branch that doesn't match the plan: AskQuestion before proceeding, don't guess. See `ticket-build.md` §4-pre for the full decision table.
+Every `/ticket-build` invocation (including a fresh chat resuming an approved plan) verifies `git rev-parse --abbrev-ref HEAD` before touching a file. On `main`/`master`: halt and checkout or create the branch named in `/ticket-plan` §3 off `origin/<default>`. On a feature branch that does not match the plan: confirm before proceeding. See `~/.agents/skills/ticket-build/SKILL.md` §4-pre.
 
 ### Phase 4 — Comments
 
@@ -105,43 +104,40 @@ Every `/ticket-build` invocation — including a fresh chat that resumes an alre
 
 ## Phase 4b / 4c
 
-- PHPStan only on changed PHP paths.
-- `npm run lint:errors` for JS/TS (not whole repo unless needed).
-- New Phinx file → `the project's migration command` before user verification.
-- Never edit `phpstan-baseline.neon`, eslint config, etc.
+- Run the repository's documented linter, typechecker, and static analysis on changed files.
+- If a schema migration was added, run the repository's migration command before user verification.
+- Never weaken linter/typecheck baseline or config files to silence errors.
 
 **Handoff examples:**
-- Frontend: `the project's dev server admin --watch`, load route, verify behavior.
-- Backend: endpoint or admin UI path.
-- Gated: a feature flag override steps from ticket/code.
+- Frontend: start the project dev server, load the route, verify behavior and keyboard flow (`a11y-gate.md`).
+- Backend / CLI: provide exact request or CLI command and expected output.
 
-Visual work: ask for screenshot/recording for PR Demo. **UI:** include **`a11y-gate.md` Verify** (keyboard tab-through) in handoff. Natural OK phrases: "looks good", "working", "approved", etc.
+Visual work: ask for a screenshot/recording for PR Demo.
 
 ### Phase 4d — User bugs / validation failure (rethink, not patches)
 
-When the user reports bugs, "not working", or rejects the approach (`overcooked`, `think smarter`, `review the branch`):
+When the user reports bugs, "not working", or rejects the approach:
 
 1. **Stop** per-symptom patch mode (`core-rethink-gate.md`).
 2. Inventory full branch: `git diff --stat <default>`, file list, commits, re-read plan/AC.
 3. Write diagnosis: intent vs branch, shared root cause(s), what is overcooked, simpler fresh design.
-4. **AskQuestion** `Core rethink` before rewrite (unless user already directed a full rewrite).
-5. Execute clean replacement (delete dead layers) → §4b → §4c again.
-
-Do not stack a third patch on the same feature without running this gate.
+4. **Confirm** `Core rethink` before rewrite (unless user already directed a full rewrite).
+5. Execute clean replacement (delete dead layers), then re-run §4b and §4c.
 
 ---
 
 ## Phase 6 — Tests
 
-Read sibling test file first. **No new comments in tests** — remove legacy comments only in test functions you edit (`code-comment-rules.md`). E2E only if plan included.
+Read sibling test files first. **No new comments in tests** (remove legacy comments only inside test functions you edit; `code-comment-rules.md`). E2E only if the plan included it.
 
-**No unnecessary tests** (`pr-quality-gate.md` §1): acceptance-criteria behavior only · no duplicate path coverage · no trivial existence asserts · **>15 files OK on integration branch** — build full feature, user validates + demo, then **`/split-to-prs`** at ship.
+**No unnecessary tests** (`pr-quality-gate.md` §1): cover acceptance-criteria behavior and real regression risks only.
 
-| Runner | Command |
-|--------|---------|
-| PHP | `phpunit --filter Class::method` or `phpunit tests/php/...` |
-| JS | `the JS test runner for tests/js/react/...` |
-| API | `the API test runner matching "pattern"` |
+| Stack | Narrow test command example |
+| :--- | :--- |
+| JS / TS | `npx vitest run path/to/file.test.ts` or `npx jest --runTestsByPath path/to/file.test.ts --no-coverage` |
+| Python | `pytest path/to/test_file.py -k test_name` |
+| Go | `go test ./pkg/foo -run TestBar` |
+| Rust | `cargo test test_name` |
 
 ---
 
@@ -185,7 +181,7 @@ Prune unnecessary tests · in **edited** test functions remove legacy comments �
 2. **Test eval:** sibling tests or parallel **`shell`** eval subagents for behavioral findings.
 3. **Self-verify grind** → one consolidated verified table (never raw dumps).
 4. **Fix discipline:** §7c first · fix commit(s) · §7d · push · never mix fixes with unstaged feature work.
-5. **AskQuestion** before apply / commit / push · max 2 fix rounds.
+5. **Confirm** before apply, commit (`commit-gate.md`), and push; max 2 fix rounds.
 6. Exit criteria in `pr-parity-gate.md` before §7f marks PR ready.
 
 Detail: `pr-parity-gate.md` · `review-gate.md` · `review-gate.md`.
@@ -206,20 +202,18 @@ git diff --name-only <default-branch> -- 'tests/**'
 git diff --name-only <default-branch> -- ':!tests/**'
 ```
 
-**Sibling test mapping:** `libs/Foo/Bar.php` → `tests/php/.../BarTest.php`; `react/X.tsx` → `tests/js/react/X.test.tsx`; `api/foo.php` → `tests/api/...`. `grep -rl 'ClassName' tests/` — cap ~3–5 suites.
-
-**Flakes:** e.g. `Duplicate entry … PRIMARY`, seed noise unrelated to your diff → rerun file alone; if passes, note flake and proceed.
+**Sibling test mapping:** find matching tests beside or mirroring the source tree (`src/billing/export.ts` -> `src/billing/export.test.ts` or `tests/billing/test_export.py`); cap to the narrowest 3 to 5 suites.
 
 ---
 
 ## Phase 7b — Grouping examples
 
 **Good** (labels are not commit messages):
-```
-1. core — extract preview overlay and wire home + appointment types
-   [react/Preview/..., react/HomePage/..., libs/a feature flag/...]
-2. tests — E2E for variant vs control CTAs
-   [cypress/e2e/admin/...]
+```text
+1. core: extract export formatter and wire CLI + API route
+   [src/export/formatter.ts, src/cli/export.ts, src/api/export.ts]
+2. tests: unit and integration tests for CSV and JSON export
+   [tests/export/formatter.test.ts, tests/api/export.test.ts]
 ```
 
 **Bad:**
@@ -278,9 +272,9 @@ Must exit 0. If not, merge incomplete — do not push or open PR.
 
 **Conflict flow:** user resolves → confirm → `git diff --check` + no `both modified` → `git commit` with conventional msg if hook rejects default.
 
-**Re-gate 7a** when merge touches files overlapping branch diff or shared deps (base classes, generated routes, webpack config).
+**Re-gate 7a** when merge touches files overlapping branch diff or shared deps (base modules, routes, build config).
 
-**AskQuestion** after merge: Continue to push | Conflicts need help | Skip merge (warn stale branch — only if user explicitly accepts).
+**Confirm** after merge only on conflicts or failed ancestor verification.
 
 **§7f halt:** if ancestor check fails and user did not explicitly skip §7d, run §7d before creating PR.
 
@@ -309,7 +303,7 @@ Mixed UI + backend → Yes (demo the UI).
 ```
 Omit entire `### Demo` section when user chose No — not "N/A".
 
-**Demo media:** agent auto-scans `~/Desktop` for recent screenshots/recordings first, then **AskQuestion `Demo files`** — pick a scanned file or attach a different one in chat (drag, paste, or `@` file). Agent resolves filename + path (**`pr-quality-gate.md` §5a**); never ask user to type paths. On PR create, pass repeatable **`--attach './path#alt'`** on `gh pr create` (gh ≥ 2.99.0). Never bare `TBA`.
+**Demo media:** auto-scan `~/Desktop` for recent screenshots/recordings first, then confirm `Demo files` (pick a scanned file or attach in chat). Agent resolves filename + path (`pr-quality-gate.md` §5a); never ask user to type paths. On PR create, pass repeatable `--attach './path#alt'` on `gh pr create` (gh >= 2.99.0). Never bare `TBA`.
 
 **Updating an existing PR body:** **`pr-quality-gate.md` §5b** — never modify `### Demo` when it contains screenshots, video links, or user-added media. Fetch current body, edit other sections only, re-insert Demo verbatim.
 
@@ -331,20 +325,20 @@ No `--reviewer` / `--label` unless user asked. Demo on **create** → **`--attac
 ## Troubleshooting
 
 | Symptom | Check |
-|---------|--------|
-| Phase 7 skipped AskQuestion | Never auto-fix or auto-commit review issues; use Fix discipline gate 1 (`Apply fixes?`) then gate 2 (`Commit fix(es)?`); re-run §7b/§7c for feature commits |
-| Agent fixed bugbot/CI without asking | Halt; present issue + proposed fix; wait for gate 1 before edits, gate 2 (`commit-gate.md`) before commit |
-| Agent committed after "fix tests/build" only | Halt; `commit-gate.md` — show diff + 3 subjects + AskQuestion before any commit |
-| Commit has body paragraph | HEREDOC or second `-m`; reset soft and single `-m` |
-| PR missing Demo / wrong heading | `Testing` plural; 5a Demo gate; **AskQuestion `Demo files`** (auto-scanned `~/Desktop` picks or attach in chat, agent resolves path); `gh pr create --attach` (gh ≥ 2.99.0) |
-| `git diff master..HEAD` empty in 7a | Use `git diff --name-only master` (working tree) |
-| Pre-commit reformatted files | `git add` only paths in current group |
-| Merge hook failed | `chore(<ID>): merge <default> into <branch>` |
+| :--- | :--- |
+| Phase 7 skipped confirmation | Never auto-fix or auto-commit review issues; use Gate 1 (`Apply fixes?`) then Gate 2 (`Commit fix(es)?`); re-run §7b/§7c for feature commits |
+| Agent fixed review/CI without asking | Halt; present issue + proposed fix; wait for Gate 1 before edits, Gate 2 (`commit-gate.md`) before commit |
+| Agent committed after "fix tests/build" only | Halt; `commit-gate.md` (show diff + 3 subjects + confirmation before any commit) |
+| Commit has unexpected body paragraph | Check `-m` flags; reset soft only if user approves |
+| PR missing Demo or wrong heading | `Testing` plural; §5a Demo gate; confirm `Demo files`; `gh pr create --attach` |
+| `git diff main..HEAD` empty in 7a | Use `git diff --name-only main` (working tree) |
+| Pre-commit reformatted files | Re-show diff and re-confirm (`commit-gate.md`) |
+| Merge hook failed | `chore: merge <default> into <branch>` (or `chore(<ID>): ...` if ID exists) |
 | §7d skipped / PR on stale branch | Run §7d; verify `git merge-base --is-ancestor origin/<default> HEAD` before §7f |
-| Review subagent failed twice | AskQuestion skip review vs halt; do not block ship forever |
-| Review found issues post-fix | Re-7a then max one more review round |
-| Tests-only diff | Run bugbot + cavecrew-reviewer only; skip security-review |
-| Docs/config-only diff | Skip 7a-review entirely |
+| Review subagent failed twice | Confirm skip review vs halt; do not block ship forever |
+| Review found issues post-fix | Re-run §7a then max one more review round |
+| Tests-only diff | Run Correctness + Maintainability angles only; skip Security |
+| Docs/config-only diff | Skip automated code reviewers; run checklist only |
 
 ---
 
@@ -360,7 +354,7 @@ No `--reviewer` / `--label` unless user asked. Demo on **create** → **`--attac
 | **Ordered chain** | Types/interfaces, migrations, or refactors must land before callers | **Default:** sequential-draft PRs — plain `gh pr create --base <prior-branch>`, first PR ready, rest draft until the one below merges (`split-to-prs` §4d-i, no extra tooling). **Opt-in:** `gh pr create --title` + `gh stack link` — [GitHub stacked PRs](https://github.blog/changelog/2026-07-30-stacked-pull-requests-are-now-in-public-preview/) — pick only when the user explicitly wants it; it has caused real rebase friction in practice. Titles either way: **`pr-title-convention.md`** |
 | **Hybrid** | Mix — agent labels each slice `independent` or `chained-on:<prior>` | Normal PRs + whichever ordered-chain tooling was chosen, per chained group |
 
-Opt-in detail: `~/.cursor/commands/_shared/gh-stack.md`. Extension: `github/gh-stack` — only install if the user opts into it.
+Opt-in detail: `~/.agents/dev-agent-kit/shared/gh-stack.md`. Extension: `github/gh-stack` (install only if opted into).
 
 **Integration branch push is optional:** `split-to-prs` §3.5 — slicing works off the local branch; push only if the user wants a remote demo reference or compare link.
 
