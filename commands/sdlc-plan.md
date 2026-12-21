@@ -1,5 +1,5 @@
 ---
-description: Turn a feature spec into a codebase-researched, slice-by-slice implementation plan at docs/sdlc/<feature>/plan.md
+description: Turn a feature spec into a codebase-researched implementation plan with an end-to-end flow and slices at docs/sdlc/<feature>/plan.md
 ---
 
 Read and follow `~/.agents/skills/sdlc-plan/SKILL.md`.

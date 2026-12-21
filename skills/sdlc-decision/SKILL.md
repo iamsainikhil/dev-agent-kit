@@ -3,8 +3,8 @@ name: sdlc-decision
 description: >-
   Record a lightweight, immutable technical, product, scope, or design decision at
   docs/sdlc/<feature-id>/decisions/YYYY-MM-DD-<slug>.md (or repo-wide under
-  docs/sdlc/decisions/). Use when locking a trade-off during spec, plan, or build so
-  future sessions and reviewers know why an approach was chosen.
+  docs/sdlc/decisions/). Start with /sdlc-decision or describe the trade-off in chat.
+argument-hint: "[feature or repo] [summary]"
 ---
 
 # /sdlc-decision
@@ -15,15 +15,12 @@ Capture a concise, immutable decision record in under a minute.
 
 **Template:** `~/.agents/dev-agent-kit/templates/sdlc/decision.md`.
 
-## Usage
-
-`/sdlc-decision [feature-id | repo] [short decision summary]`
-
 ## Ground rules
 
-1. **Decisions are immutable.** Never overwrite an earlier decision to flip its meaning. Write a new dated decision with `supersedes: "<old-id>"` and update only the old file's `status` from `accepted` to `superseded`.
-2. **Keep it short.** Four sections (Context, Decision, Alternatives considered, Consequences). For deep multi-system architecture proposals, point the user to `/technical-exploration` and `/adr` instead.
-3. **Never auto-commit.** Follow `commit-gate.md` only if the user asks to commit.
+1. **Start conversationally.** Users can type just `/sdlc-decision` and rely on the active conversation or current branch. Infer whether the decision is feature-scoped or repo-wide; ask only for missing details in plain language, offering actual features under `<docsDir>/`. Never ask users to retype the command.
+2. **Decisions are immutable.** Never overwrite an earlier decision to flip its meaning. Write a new dated decision with `supersedes: "<old-id>"` and update only the old file's `status` from `accepted` to `superseded`.
+3. **Keep it short.** Four sections (Context, Decision, Alternatives considered, Consequences). For deep multi-system architecture proposals, point the user to `/technical-exploration` and `/adr` instead.
+4. **Never auto-commit.** Follow `commit-gate.md` only if the user asks to commit.
 
 ## Step 1: Identify scope and content
 

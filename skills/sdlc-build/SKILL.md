@@ -4,7 +4,8 @@ description: >-
   Execute a personal project's docs/sdlc/<feature-id>/plan.md one slice at a time with
   strict file boundaries, test and build verification, an independent read-only verifier
   pass, and explicit commit-gate confirmation. Resumable across sessions via git and
-  .sdlc/scratchpad/.
+  .sdlc/scratchpad/. Start with /sdlc-build or pass a feature name.
+argument-hint: "[feature]"
 ---
 
 # /sdlc-build
@@ -15,17 +16,14 @@ Build a feature from `<docsDir>/<feature-id>/plan.md` one verified slice at a ti
 
 **Verifier brief:** `references/verifier.md` (relative to this skill directory).
 
-## Usage
-
-`/sdlc-build <feature-id> [slice-number]`
-
 ## Ground rules
 
-1. **The plan is the contract.** Implement only the current slice's tasks and file list. If you need to edit a file outside the slice's `Files:` list, pause and confirm first.
-2. **Never code blindly on the default branch.** Unless `.sdlc/config.json` sets `"workflow": "direct"` or the user explicitly confirms, refuse to write feature edits on `main`/`master` and create or switch to a feature branch (`<feature-id>` or `<user>/<feature-id>`) first.
-3. **Never silently decide an open question.** If implementation hits an ambiguity not settled by `spec.md` or `plan.md`, record it as `Q<n>` in `.sdlc/scratchpad/<feature-id>/build-state.md`, ask the user if it blocks the slice, or state the reversible interim assumption plainly.
-4. **Never auto-commit or auto-push.** Every commit goes through `commit-gate.md` (show diff, 3 subject options, explicit approval).
-5. **No patch loops.** If validation fails repeatedly or the approach feels overcooked, stop and run `core-rethink-gate.md`.
+1. **Start conversationally.** Users can type just `/sdlc-build` or `/sdlc-build <feature> [slice]`. Infer the feature from `$ARGUMENTS`, the conversation, or the current git branch. If missing or ambiguous, offer a single choice of features with a `plan.md` (including resumable in-progress work). Skip the choice if already named. One slice per run; choosing a feature or slice is never approval to write code on the default branch or commit.
+2. **The plan is the contract.** Implement only the current slice's `Files:` and `Done when:` criteria. If you need to edit a file outside the slice's `Files:` list, pause and confirm first.
+3. **Never code blindly on the default branch.** Unless `.sdlc/config.json` sets `"workflow": "direct"` or the user explicitly confirms, refuse to write feature edits on `main`/`master` and create or switch to a feature branch (`<feature-id>` or `<user>/<feature-id>`) first.
+4. **Never silently decide an open question.** If implementation hits an ambiguity not settled by `spec.md` or `plan.md`, record it as `Q<n>` in `.sdlc/scratchpad/<feature-id>/build-state.md`, ask the user if it blocks the slice, or state the reversible interim assumption plainly.
+5. **Never auto-commit or auto-push.** Every commit goes through `commit-gate.md` (show diff, 3 subject options, explicit approval).
+6. **No patch loops.** If validation fails repeatedly or the approach feels overcooked, stop and run `core-rethink-gate.md`.
 
 ## Step 1: Preflight (parallel)
 
@@ -82,4 +80,4 @@ Before asking to commit the slice, verify the diff against the contract:
    - Any new build-time open questions (`Q<n>`) logged in `<scratchpadDir>/<feature-id>/build-state.md`.
 2. Update `plan.md` `## Progress` row for this slice (`verified` before commit, `done` with commit SHA or clean status) and `spec.md` `status: building` if still `planned`.
 3. Follow **`~/.agents/dev-agent-kit/shared/commit-gate.md`** (show `git diff`, propose 3 subject options, confirm `Commit?`, stage explicit paths only). Never auto-push.
-4. Tell the user the next slice number (or suggest `/sdlc-ship <feature-id>` if all slices are complete).
+4. Tell the user the next slice number (or suggest `/sdlc-ship <feature-id>` if all slices are complete). If `plan.md` progress lags behind merged PRs or commits, suggest asking `/sdlc-plan <feature-id>` to update progress.

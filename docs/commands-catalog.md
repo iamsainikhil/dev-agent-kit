@@ -7,9 +7,9 @@ Complete index of all 28 slash commands installed to **Claude Code** (`~/.claude
 | Command | Skill | Use when |
 | :--- | :--- | :--- |
 | `/sdlc-init` | `sdlc-init` | Bootstrapping `.sdlc/config.json` and `docs/sdlc/` in a personal repo |
-| `/sdlc-spec` | `sdlc-spec` | Turning an idea, notes, or GitHub issue into a testable `spec.md` |
-| `/sdlc-plan` | `sdlc-plan` | Creating a codebase-researched slice plan (`plan.md`) or syncing progress |
-| `/sdlc-review` | `sdlc-review` | Auditing a spec or plan read-only (`deep` launches a fresh read-only subagent) |
+| `/sdlc-spec` | `sdlc-spec` | Turning an idea, notes, or GitHub issue into a reviewable, testable `spec.md` (with UI state walkthroughs) |
+| `/sdlc-plan` | `sdlc-plan` | Creating a codebase-researched `plan.md` (end-to-end flow, AC coverage, slices) or updating progress |
+| `/sdlc-review` | `sdlc-review` | Read-only review: find gaps, one-screen brief (`brief`), diff since a prior review (`since`), or fresh-reader check (`deep`) |
 | `/sdlc-build` | `sdlc-build` | Implementing one slice at a time with tests, fresh verifier, and commit gate |
 | `/sdlc-status` | `sdlc-status` | Viewing feature stages, slice counts, open questions, branches, and next steps |
 | `/sdlc-decision` | `sdlc-decision` | Recording an immutable technical, product, scope, or design decision |

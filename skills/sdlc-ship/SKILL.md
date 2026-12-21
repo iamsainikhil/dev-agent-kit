@@ -4,7 +4,8 @@ description: >-
   Close out a built personal-project SDLC feature: audit every spec acceptance criterion
   against code and tests, settle build-time open questions, run the pre-PR quality and
   review gates (with 15-file split check), update SDLC docs to shipped, and optionally
-  push and open a GitHub pull request.
+  push and open a GitHub pull request. Start with /sdlc-ship or pass a feature name.
+argument-hint: "[feature]"
 ---
 
 # /sdlc-ship
@@ -13,16 +14,13 @@ Verify and ship a completed SDLC feature cleanly, whether you merge solo or open
 
 **Shared rules:** `~/.agents/dev-agent-kit/shared/harness-adapter.md`, `~/.agents/dev-agent-kit/shared/commit-gate.md`, `~/.agents/dev-agent-kit/shared/review-gate.md`, `~/.agents/dev-agent-kit/shared/pr-quality-gate.md`, `~/.agents/dev-agent-kit/shared/pr-parity-gate.md`, `~/.agents/dev-agent-kit/shared/pr-title-convention.md`, `~/.agents/dev-agent-kit/shared/build-gate.md`, `~/.agents/dev-agent-kit/shared/workflow-speed.md`, `~/.agents/dev-agent-kit/shared/writing-style.md`.
 
-## Usage
-
-`/sdlc-ship <feature-id>`
-
 ## Ground rules
 
-1. **Never commit, push, or open a PR without explicit confirmation.** Follow `commit-gate.md` for every commit and ask separately before `git push` or `gh pr create`.
-2. **Never claim unverified UI/manual checks passed.** Carry any unchecked items from `plan.md` into the Testing checklist verbatim.
-3. **Never silently drop unresolved build questions.** Surface every open `Q<n>` so the docs reflect what was actually built.
-4. **Respect the 15-file PR limit** when shipping via GitHub PRs (`pr-quality-gate.md` §2 -> hand off to `/split-to-prs` if >15 files).
+1. **Start conversationally.** Users can type just `/sdlc-ship`. Infer the feature from `$ARGUMENTS`, the conversation, or the current branch; if unclear, list features under `<docsDir>/` and ask which one. Selecting a feature is never permission to commit, push, merge, or open a PR.
+2. **Never commit, push, or open a PR without explicit confirmation.** Follow `commit-gate.md` for every commit and ask separately before `git push` or `gh pr create`.
+3. **Never claim unverified UI/manual checks passed.** Carry any unchecked items from `plan.md` into the Testing checklist verbatim.
+4. **Never silently drop unresolved build questions.** Surface every open `Q<n>` so the docs reflect what was actually built.
+5. **Respect the 15-file PR limit** when shipping via GitHub PRs (`pr-quality-gate.md` §2 -> hand off to `/split-to-prs` if >15 files).
 
 ## Step 1: Inventory and contract audit (parallel)
 

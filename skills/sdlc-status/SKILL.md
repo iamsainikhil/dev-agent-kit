@@ -3,8 +3,9 @@ name: sdlc-status
 description: >-
   Show a read-only dashboard of all personal SDLC features under docs/sdlc/ (stage,
   spec version, plan slice progress, open questions, git branch and PR state) and
-  recommend the clearest next /sdlc-* command. Also supports marking a feature paused
-  or shipped with confirmation.
+  recommend the clearest next /sdlc-* command. Start with /sdlc-status or pass a
+  feature name.
+argument-hint: "[feature]"
 ---
 
 # /sdlc-status
@@ -13,11 +14,11 @@ Give a crisp, accurate snapshot of where personal project features stand and wha
 
 **Shared rules:** `~/.agents/dev-agent-kit/shared/harness-adapter.md`, `~/.agents/dev-agent-kit/shared/writing-style.md`, `~/.agents/dev-agent-kit/shared/commit-gate.md`.
 
-## Usage
+## Invocation
 
-- `/sdlc-status` (all features in `<docsDir>/`)
-- `/sdlc-status <feature-id>` (detailed view for one feature)
-- `/sdlc-status <feature-id> <pause|resume|shipped>` (update feature status after confirmation)
+- `/sdlc-status`: show all features in `<docsDir>/` without asking for arguments.
+- `/sdlc-status <feature>`: show a detailed snapshot for one feature (accepts title or folder ID).
+- Conversational status updates (or shortcuts like `pause`, `resume`, `shipped`): propose the exact status edit and confirm before writing files. Simply asking where things stand stays strictly read-only.
 
 ## Step 1: Collect state (parallel, read-only)
 

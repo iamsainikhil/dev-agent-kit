@@ -40,16 +40,25 @@ your-project/
 
 ## Commands
 
+Start any command with just its short name (for example `/sdlc-spec`, `/sdlc-plan`, `/sdlc-review`, or `/sdlc-build`). Each skill uses the current conversation and branch context, asks only for missing details in plain language, and still accepts shorthand arguments (`status`, `brief`, `since`, `deep`, or a slice number) if you pass them. Choosing a feature or slice is never approval to write code, commit, or ship.
+
 | Command | When to use | Output / effect |
 | :--- | :--- | :--- |
 | `/sdlc-init` | Once per personal repo (or when scripts change) | Detects test/lint/typecheck/build commands, writes `.sdlc/config.json`, adds `.sdlc/scratchpad/` ignore rule |
-| `/sdlc-spec [id] [idea / #issue / file]` | Starting or revising a feature | Codebase-aware interview (one topic per turn) -> `docs/sdlc/<id>/spec.md` with testable `AC-*` rules |
-| `/sdlc-plan <id> [status]` | Ready to design implementation (or sync progress) | Deep codebase read -> `docs/sdlc/<id>/plan.md` with bottom-up slices, exact files, and verify commands |
-| `/sdlc-review <id> [spec\|plan\|all] [deep]` | Before spending build tokens | Read-only audit for vague criteria, missing edge cases, scope drift, or fake file paths (`deep` runs a fresh read-only subagent) |
-| `/sdlc-build <id> [slice]` | Executing the plan | Builds one slice at a time within its file boundary, runs tests, spawns a fresh read-only verifier, then runs `commit-gate.md` |
-| `/sdlc-decision [id\|repo] [summary]` | Locking a design or scope trade-off | Writes an immutable dated record under `decisions/` (uses `supersedes:` rather than editing history) |
-| `/sdlc-status [id] [pause\|resume\|shipped]` | Returning to a project after days or weeks | Cross-feature table: stage, spec version, slice progress, open questions, branches/PRs, recommended next command |
-| `/sdlc-ship <id>` | All slices done | Audits every `AC-*`, settles build questions, runs build + review gates, updates docs to `shipped`, and optionally opens a PR (or hands off to `/split-to-prs` if >15 files) |
+| `/sdlc-spec [feature or source]` | Starting or revising a feature | Codebase-aware interview (one topic per turn) -> `docs/sdlc/<id>/spec.md` with first-read Summary, UI state walkthroughs, and testable `AC-*` rules |
+| `/sdlc-plan [feature]` | Ready to design implementation, revise slices, or update progress | Deep codebase read -> `docs/sdlc/<id>/plan.md` with an end-to-end architecture walkthrough, compact `AC coverage` index, and bottom-up slices |
+| `/sdlc-review [feature] [doc]` | Before spending build tokens or sharing for review | Read-only 4-mode review: find gaps, one-screen Reviewer Brief (`brief`), changes since a prior commit/PR (`since`), or independent fresh-reader check (`deep`) |
+| `/sdlc-build [feature]` | Executing the plan | Builds one slice at a time within its file boundary, runs tests, spawns a fresh read-only verifier, then runs `commit-gate.md` |
+| `/sdlc-decision [feature\|repo]` | Locking a design or scope trade-off | Writes an immutable dated record under `decisions/` (uses `supersedes:` rather than editing history) |
+| `/sdlc-status [feature]` | Returning to a project after days or weeks | Cross-feature table: stage, spec version, slice progress, open questions, branches/PRs, recommended next command |
+| `/sdlc-ship [feature]` | All slices done | Audits every `AC-*`, settles build questions, runs build + review gates, updates docs to `shipped`, and optionally opens a PR (or hands off to `/split-to-prs` if >15 files) |
+
+## Write for review (two reading depths)
+
+Every spec and plan is structured for two reading depths in one file:
+
+- **First read (`## Summary` / `## Approach`):** Lead with what changes, why, material exclusions, failure behavior, and open questions (never pad or truncate over word count). In UI specs, walk through each user action across pending, failure, and recovery states right inside the spec. In plans, trace one representative flow end to end (component handoffs and who handles critical failure) before listing slices.
+- **Build detail:** Keep exact acceptance criteria, binding limits, compact `## AC coverage`, file boundaries, concrete `Pitfalls`, `Done when` outcomes, and `Verify` commands in the same artifact without narrating obvious edits in advance. Link directly to detail sections from the opening.
 
 ## Three workflow modes (`.sdlc/config.json`)
 

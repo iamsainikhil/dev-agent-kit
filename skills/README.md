@@ -12,9 +12,9 @@ Running `./scripts/install.sh` symlinks every skill into:
 | Skill | Command | Purpose |
 | :--- | :--- | :--- |
 | `sdlc-init` | `/sdlc-init` | Bootstrap `.sdlc/config.json` and `docs/sdlc/` with auto-detected verification commands |
-| `sdlc-spec` | `/sdlc-spec` | Codebase-grounded discovery interview -> `docs/sdlc/<feature>/spec.md` |
-| `sdlc-plan` | `/sdlc-plan` | Researched slice plan -> `docs/sdlc/<feature>/plan.md` (+ status sync & mid-build revisions) |
-| `sdlc-review` | `/sdlc-review` | Read-only audit of spec/plan/decisions (optional `deep` fresh-reader subagent) |
+| `sdlc-spec` | `/sdlc-spec` | Conversational codebase-grounded interview -> `docs/sdlc/<feature>/spec.md` (first-read Summary + UI states + testable `AC-*`) |
+| `sdlc-plan` | `/sdlc-plan` | Researched slice plan -> `docs/sdlc/<feature>/plan.md` (end-to-end flow, AC coverage, progress updates, mid-build revisions) |
+| `sdlc-review` | `/sdlc-review` | Read-only 4-mode review: gaps, one-screen brief (`brief`), changes (`since`), or fresh-reader check (`deep`) |
 | `sdlc-build` | `/sdlc-build` | Slice-by-slice build, tests, independent verifier (`references/verifier.md`), commit gate |
 | `sdlc-status` | `/sdlc-status` | Cross-feature progress dashboard, branch/PR state, and next-step router |
 | `sdlc-decision` | `/sdlc-decision` | Immutable feature or repo-wide decision records under `decisions/` |

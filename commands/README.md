@@ -11,9 +11,9 @@ Built from scratch for solo and personal repositories. Specs, plans, and decisio
 | Command | Purpose |
 | :--- | :--- |
 | `/sdlc-init` | Create `.sdlc/config.json` + `docs/sdlc/` and auto-detect test, lint, typecheck, and build commands |
-| `/sdlc-spec` | Focused discovery interview grounded in the repo -> `docs/sdlc/<feature>/spec.md` with testable `AC-*` rules |
-| `/sdlc-plan` | Codebase-researched slice plan with exact files and verify commands -> `docs/sdlc/<feature>/plan.md` |
-| `/sdlc-review` | Read-only audit of a spec, plan, or decision (supports `deep` mode with a fresh read-only subagent) |
+| `/sdlc-spec` | Conversational discovery interview grounded in the repo -> `docs/sdlc/<feature>/spec.md` (first-read Summary, UI states, testable `AC-*`) |
+| `/sdlc-plan` | Codebase-researched slice plan with end-to-end flow, `AC coverage`, and verify commands -> `docs/sdlc/<feature>/plan.md` |
+| `/sdlc-review` | Read-only 4-mode review: find gaps, one-screen brief (`brief`), changes since a commit/PR (`since`), or fresh-reader check (`deep`) |
 | `/sdlc-build` | Implement one slice at a time with tests, independent read-only verifier, and commit gate |
 | `/sdlc-status` | Read-only dashboard across `docs/sdlc/` showing stage, slice progress, open questions, branches, and next step |
 | `/sdlc-decision` | Record a lightweight immutable decision under `docs/sdlc/<feature>/decisions/YYYY-MM-DD-<slug>.md` |
