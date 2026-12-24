@@ -1,11 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderMermaidSVG } from 'beautiful-mermaid';
 import { parseDocument } from 'yaml';
 
 export const BASE = '/dev-agent-kit/';
 export const REPO_URL = 'https://github.com/iamsainikhil/dev-agent-kit';
 export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+export const GUIDES = [
+  { source: 'INSTALL.md', slug: 'install' },
+  { source: 'docs/sdlc-guide.md', slug: 'guides/sdlc-guide' },
+  { source: 'docs/PERSONAL_AI_WORKFLOWS.md', slug: 'guides/personal-ai-workflows' },
+];
 
 const SITE_SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const CATALOG = 'docs/commands-catalog.md';
@@ -93,14 +99,28 @@ function readCatalog(root, commands, skills) {
   return groups;
 }
 
+function readTitle(body, file) {
+  const title = body.match(/^# (.+)$/m)?.[1];
+  if (!title) throw new Error(`${file}: missing a top-level heading`);
+  return title.replaceAll('`', '');
+}
+
+function readGuides(root) {
+  return GUIDES.map(({ source, slug }) => {
+    const body = fs.readFileSync(path.join(root, source), 'utf8');
+    const intro = body.split(/\n{2,}/)[1]?.trim() ?? '';
+    const description = /^[A-Z]/.test(intro) ? intro.replaceAll('`', '').replaceAll('\n', ' ') : undefined;
+    return { source, slug, title: readTitle(body, source), description, body };
+  });
+}
+
 function readShared(root) {
   const shared = new Map();
   for (const file of fs.readdirSync(path.join(root, 'shared')).sort()) {
     if (!file.endsWith('.md') || file === 'README.md') continue;
     const body = fs.readFileSync(path.join(root, 'shared', file), 'utf8');
-    const title = body.match(/^# (.+)$/m)?.[1];
-    if (!title) throw new Error(`shared/${file}: missing a top-level heading`);
-    shared.set(file.slice(0, -3), { title: title.replace(/ \(shared[^)]*\)$/, '').replaceAll('`', ''), body });
+    const title = readTitle(body, `shared/${file}`).replace(/ \(shared[^)]*\)$/, '');
+    shared.set(file.slice(0, -3), { title, body });
   }
   for (const { rows } of parseTables(fs.readFileSync(path.join(root, SHARED_INDEX), 'utf8'), SHARED_INDEX)) {
     for (const [fileCell, purpose] of rows) {
@@ -137,7 +157,14 @@ export function loadRepo(root) {
     const text = fs.readFileSync(path.join(root, dir, 'SKILL.md'), 'utf8');
     skills.set(entry.name, { ...splitFrontmatter(text, `${dir}/SKILL.md`), files: listSupportingFiles(root, dir) });
   }
-  return { root, commands, skills, shared: readShared(root), groups: readCatalog(root, commands, skills) };
+  return {
+    root,
+    commands,
+    skills,
+    shared: readShared(root),
+    guides: readGuides(root),
+    groups: readCatalog(root, commands, skills),
+  };
 }
 
 const sourceUrl = (file) => `${REPO_URL}/blob/main/${file}`;
@@ -146,6 +173,8 @@ const skillLink = (name) => (name ? `[\`${name}\`](${BASE}skills/${name}/)` : `[
 const sharedLink = (name) => `[\`${name}.md\`](${BASE}shared/${name}/)`;
 
 function resolveRepoPath(repo, file, source) {
+  const guide = GUIDES.find((entry) => entry.source === file);
+  if (guide) return `${BASE}${guide.slug}/`;
   const [, area, name, rest] = file.match(/^(skills|shared)\/([\w-]+)(?:\.md|\/(.+))?$/) ?? [];
   if (area === 'skills' && EXTERNAL_SKILLS.has(name)) return SKILLS_SH;
   if (area === 'skills' && rest === 'SKILL.md' && repo.skills.has(name)) return `${BASE}skills/${name}/`;
@@ -165,8 +194,8 @@ function linkCodeSpan(repo, code, source) {
   }
   const gate = code.match(/^(?:shared\/)?([a-z0-9-]+)\.md$/)?.[1];
   if (repo.shared.has(gate) && source !== `shared/${gate}.md`) return sharedLink(gate);
-  if (code.startsWith('/') && repo.commands.has(code.slice(1))) return commandLink(code.slice(1));
-  return null;
+  const command = code.match(/^\/([a-z0-9-]+)(?: |$)/)?.[1];
+  return repo.commands.has(command) ? `[\`${code}\`](${BASE}commands/${command}/)` : null;
 }
 
 const escapeHtml = (text) => text.replace(/<(?=[A-Za-z/])(?!https?:)/g, '&lt;');
@@ -195,26 +224,85 @@ function checkReferences(repo, body, source) {
   for (const [, file] of body.matchAll(INSTALLED_PATH_RE)) resolveRepoPath(repo, file, source);
 }
 
+// The renderer silently drops flowchart statements it can't parse, so accept only the syntax it draws.
+function countFlowchartEdges(definition) {
+  const [header, ...statements] = definition.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('%%'));
+  if (!/^(?:flowchart|graph)\b/.test(header)) return 0;
+  let edges = 0;
+  for (const statement of statements) {
+    if (/^(?:subgraph|end|classDef|class|style|linkStyle|direction)\b/.test(statement)) continue;
+    const bare = statement
+      .replace(/"[^"]*"/g, '')
+      .replace(/\|[^|]*\|/g, '')
+      .replace(/(\w)(?:\[+[^[\]]*\]+|\(+[^()]*\)+|\{+[^{}]*\}+)/g, '$1');
+    if (!/^\w+(?:-\w+)*(?:\s*(?:-->|---|-\.->|==>)\s*\w+(?:-\w+)*)*;?$/.test(bare)) {
+      throw new Error(`unsupported flowchart syntax: ${statement}`);
+    }
+    edges += bare.match(/-->|---|-\.->|==>/g)?.length ?? 0;
+  }
+  return edges;
+}
+
+function renderDiagram(definition, heading, source) {
+  // A left-to-right chart is wider than the content column.
+  const vertical = definition.replace(/^(\s*(?:flowchart|graph)\s+)(?:LR|RL)\b/m, '$1TD');
+  let svg;
+  let expected;
+  try {
+    expected = countFlowchartEdges(definition);
+    svg = renderMermaidSVG(vertical, {
+      bg: 'var(--sl-color-bg)',
+      fg: 'var(--sl-color-text)',
+      font: 'system-ui',
+      transparent: true,
+      padding: 8,
+      nodeSpacing: 16,
+      layerSpacing: 32,
+    });
+  } catch (error) {
+    throw new Error(`${source}: mermaid diagram under '${heading}' failed to render: ${error.message}`);
+  }
+  const drawn = svg.match(/class="edge"/g)?.length ?? 0;
+  if (drawn < expected) {
+    throw new Error(`${source}: mermaid diagram under '${heading}' drew ${drawn} of ${expected} edges`);
+  }
+  const inline = svg
+    .replace(/^\s*@import .*\n/m, '')
+    .replace(' style="', ' style="max-width:none;')
+    .replace(/\n\s*\n/g, '\n');
+  const label = `${heading.replace(/["`<>&]/g, '')} diagram`;
+  return `<div class="mermaid-diagram" role="region" aria-label="${label}" tabindex="0" style="overflow-x:auto">\n${inline.trim()}\n</div>`;
+}
+
 export function rewriteBody(repo, body, source) {
   checkReferences(repo, body, source);
 
   let fence = null;
+  let diagram = null;
+  let heading = '';
   let titleDropped = false;
   const lines = [];
   for (const line of body.split('\n')) {
     if (fence) {
       const closing = line.match(/^[\s>]*(`{3,}|~{3,})\s*$/)?.[1];
-      if (closing?.startsWith(fence)) fence = null;
-      lines.push(line);
+      const closed = closing?.startsWith(fence);
+      if (!diagram) lines.push(line);
+      else if (closed) lines.push(renderDiagram(diagram.join('\n'), heading, source));
+      else diagram.push(line);
+      if (closed) fence = diagram = null;
       continue;
     }
-    fence = line.match(/^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})/)?.[1] ?? null;
-    if (fence) {
-      lines.push(line);
+    heading = line.match(/^#{2,6} (.+)$/)?.[1] ?? heading;
+    const opening = line.match(/^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?=[^`]*$)|~{3,})\s*(\w*)/);
+    if (opening) {
+      fence = opening[1];
+      if (opening[2] === 'mermaid') diagram = [];
+      else lines.push(line);
     } else if (/^ {0,3}\[[^\]]+\]:\s*(?![a-z]+:|#)\S/i.test(line)) {
       throw new Error(`${source}: use an inline link instead of a relative reference definition: ${line}`);
     } else if (!titleDropped && line.startsWith('# ')) {
       titleDropped = true;
+      heading ||= line.slice(2);
     } else {
       lines.push(rewriteInline(repo, line, source));
     }
@@ -228,8 +316,8 @@ function gatesUsedBy(repo, body) {
 }
 
 function page({ title, description, blocks }) {
-  const frontmatter = `---\ntitle: ${JSON.stringify(title)}\ndescription: ${JSON.stringify(description)}\n---`;
-  return `${[frontmatter, ...blocks.filter(Boolean)].join('\n\n')}\n`;
+  const frontmatter = ['---', `title: ${JSON.stringify(title)}`, description && `description: ${JSON.stringify(description)}`, '---'];
+  return `${[frontmatter.filter(Boolean).join('\n'), ...blocks.filter(Boolean)].join('\n\n')}\n`;
 }
 
 const facts = (entries) =>
@@ -304,6 +392,14 @@ export function renderPages(repo) {
     }));
   }
 
+  for (const { source, slug, title, description, body } of repo.guides) {
+    pages.set(`${slug}.md`, page({
+      title,
+      description,
+      blocks: [rewriteBody(repo, body, source), '---', `Source: [${source}](${sourceUrl(source)})`],
+    }));
+  }
+
   pages.set('commands.md', page({
     title: 'Commands',
     description: 'Every slash command, grouped by situation.',
@@ -338,7 +434,7 @@ export function generate(root = REPO_ROOT, outDir = SITE_SRC) {
   const repo = loadRepo(root);
   const pages = renderPages(repo);
   const docsDir = path.join(outDir, 'content/docs');
-  for (const area of ['commands', 'skills', 'shared']) fs.rmSync(path.join(docsDir, area), { recursive: true, force: true });
+  for (const area of ['commands', 'skills', 'shared', 'guides']) fs.rmSync(path.join(docsDir, area), { recursive: true, force: true });
   for (const [file, content] of pages) {
     fs.mkdirSync(path.dirname(path.join(docsDir, file)), { recursive: true });
     fs.writeFileSync(path.join(docsDir, file), content);
@@ -354,8 +450,8 @@ export function generate(root = REPO_ROOT, outDir = SITE_SRC) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    const { commands, skills, shared } = generate();
-    console.log(`Generated ${commands.size} command, ${skills.size} skill, and ${shared.size} shared gate pages.`);
+    const { commands, skills, shared, guides } = generate();
+    console.log(`Generated ${commands.size} command, ${skills.size} skill, ${shared.size} shared gate, and ${guides.length} guide pages.`);
   } catch (error) {
     console.error(`Content generation failed: ${error.message}`);
     process.exit(1);

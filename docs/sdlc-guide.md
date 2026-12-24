@@ -14,7 +14,7 @@ flowchart LR
   Plan --> Build["/sdlc-build\nslice + tests + verifier"]
   Build -->|next slice| Build
   Build --> Ship["/sdlc-ship\naudit + review + PR/merge"]
-  Spec -.-> Dec["/sdlc-decision\ndecisions/YYYY-MM-DD-*.md"]
+  Spec -.->|record| Dec["/sdlc-decision\ndecisions/YYYY-MM-DD-*.md"]
   Plan -.-> Dec
   Build -.-> Dec
   Status["/sdlc-status\ndashboard at any time"] -.-> Build

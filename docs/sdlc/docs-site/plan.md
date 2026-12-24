@@ -2,16 +2,16 @@
 feature: "docs-site"
 title: "Starlight documentation site"
 status: "building"
-version: 2
+version: 3
 planned_against:
-  spec_version: 1
+  spec_version: 2
   commit: "de7f8a3"
 updated: "2026-12-24"
 ---
 
 # Plan: Starlight documentation site
 
-> Contract: derived from [`spec.md`](./spec.md) v1 at commit `de7f8a3`. Keep slices small and verifiable.
+> Contract: derived from [`spec.md`](./spec.md) v2 at commit `de7f8a3`. Keep slices small and verifiable.
 
 ## Approach
 
@@ -94,18 +94,22 @@ One representative flow, end to end: a maintainer edits the description in `comm
 - **Covers:** `AC-7`, `AC-9`
 - **Files:**
   - `site/scripts/generate-content.mjs` (modify, add guide import and reference rewriting for `docs/` pages)
-  - `site/package.json` (modify, add the mermaid rendering integration chosen at scaffold time)
-  - `site/astro.config.mjs` (modify, register sidebar guide entries and the mermaid integration)
+  - `site/package.json`, `site/package-lock.json` (modify, add `beautiful-mermaid`, which renders SVG in Node at build time without a browser)
+  - `site/scripts/generate-content.test.mjs` (modify, guide, diagram, and failure tests)
+  - `.gitignore` (modify, ignore the generated guide and install pages)
+  - `site/astro.config.mjs` (modify, register sidebar guide entries)
   - `site/src/content/docs/guides/*.md` (generated, gitignored, built from `docs/sdlc-guide.md` and `docs/PERSONAL_AI_WORKFLOWS.md`)
-  - `site/src/content/docs/install.md` (generated, gitignored, built from `INSTALL.md` with harness-local paths trimmed per AC-9)
+  - `site/src/content/docs/install.md` (generated, gitignored, built from `INSTALL.md`; installed home-directory paths stay because they describe what the installer changes)
+  - `docs/sdlc-guide.md` (modify, label the spec-to-decision edge so the renderer routes it clear of other nodes)
 - **Pitfalls:**
-  - Starlight renders fenced mermaid as code unless an integration handles it. Confirm the rendered SVG or diagram markup in built HTML before calling this slice done; a green build alone proves nothing here.
-  - Guide bodies contain relative repo links and `~/.agents/...` references. The import step rewrites repo-relative links to site routes and drops or converts harness-local instruction lines, per AC-9.
+  - Starlight renders fenced mermaid as code, so the generator replaces each fence with inline SVG and fails the build if a diagram is invalid or loses an edge. Confirm the rendered SVG or diagram markup in built HTML before calling this slice done; a green build alone proves nothing here.
+  - Guide bodies contain relative repo links and `~/.agents/...` references. The import step rewrites repo-relative links to site routes and converts harness-local references, per AC-9. The install page keeps installed paths.
   - `docs/implement-ticket-reference.md` stays out of the site in v1 per Q4. Do not widen this slice to import it.
 - **Done when:**
   - The SDLC guide page in the built site shows the lifecycle diagram as rendered markup and links each `sdlc-*` command name to its command page.
   - The install page shows the clone-and-install flow for Claude Code and OpenCode without raw home-directory instruction lines as navigation.
 - **Verify:**
+  - `npm --prefix site test`
   - `npm --prefix site run build`
   - `grep -l "mermaid" site/dist/guides/sdlc-guide/index.html` (diagram marker emitted by the chosen integration)
   - `! grep -rq '```mermaid' site/dist/guides/` (no raw mermaid fence ships as visible code)
@@ -161,6 +165,6 @@ One representative flow, end to end: a maintainer edits the description in `comm
 
 | Slice | Title | Status | Commit / PR |
 | :--- | :--- | :--- | :--- |
-| 1 | Scaffold Starlight and generate catalog pages | done | branch `docs-site` |
-| 2 | Import guides with rendered diagrams | todo | - |
+| 1 | Scaffold Starlight and generate catalog pages | done | [#1](https://github.com/iamsainikhil/dev-agent-kit/pull/1) |
+| 2 | Import guides with rendered diagrams | done | branch `docs-site-guides` |
 | 3 | Command finder polish and GitHub Pages deploy | todo | - |
