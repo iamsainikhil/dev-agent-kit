@@ -3,9 +3,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { BASE, REPO_ROOT, REPO_URL, generate, loadRepo, renderPages, rewriteBody } from './generate-content.mjs';
+import { BASE, GUIDES, REPO_ROOT, REPO_URL, generate, loadRepo, renderPages, rewriteBody } from './generate-content.mjs';
+
+const DIAGRAM = '```mermaid\nflowchart LR\n  A["/ship"] --> B["merge --> done"]\n  B -.-> C\n```';
 
 const FIXTURE = {
+  'INSTALL.md': '# Install kit\n\n```bash\n./scripts/install.sh\n```\n',
+  'docs/sdlc-guide.md': `# Guide (\`/ship\`)\n\nHow \`/ship\` works.\n\n## Lifecycle\n\n${DIAGRAM}\n\n| Command |\n| :--- |\n| \`/ship [feature\\|repo]\` |\n`,
+  'docs/PERSONAL_AI_WORKFLOWS.md': '# Workflows\n\nWays to work.\n\nSee [guide](sdlc-guide.md#lifecycle), [install](../INSTALL.md) and [`shared/commit-gate.md`](../shared/commit-gate.md).\n',
   'commands/README.md': '# Commands\n',
   'commands/ship.md': '---\ndescription: Ship <feature> work\nargument-hint: "[feature]"\n---\n\nRead and follow `~/.agents/skills/ship-it/SKILL.md`.\n',
   'commands/find-skills.md': '---\ndescription: Find skills\n---\n\nSee `~/.agents/skills/find-skills/SKILL.md`.\n',
@@ -59,10 +64,10 @@ test('shared page drops the title suffix and lists the skills that use it', (t) 
 
 test('descriptions keep tags inside code spans and escape pipes in tables', (t) => {
   const pages = render(fixture(t, {
-    'skills/ship-it/SKILL.md': '---\ndescription: Run `/ship <a|b>` on <name>\n---\n\n# Ship it\n',
+    'skills/ship-it/SKILL.md': '---\ndescription: Run `deploy <a|b>` on <name>\n---\n\n# Ship it\n',
   }));
-  assert.match(pages.get('skills/ship-it.md'), /^Run `\/ship <a\|b>` on &lt;name>$/m);
-  assert.ok(pages.get('skills.md').includes('Run `/ship <a\\|b>` on &lt;name> |'));
+  assert.match(pages.get('skills/ship-it.md'), /^Run `deploy <a\|b>` on &lt;name>$/m);
+  assert.ok(pages.get('skills.md').includes('Run `deploy <a\\|b>` on &lt;name> |'));
 });
 
 test('commands index lists every command under its group', (t) => {
@@ -70,6 +75,34 @@ test('commands index lists every command under its group', (t) => {
   assert.match(page, /^## Git & delivery$/m);
   assert.ok(page.includes(`| [\`/ship\`](${BASE}commands/ship/) | [\`ship-it\`](${BASE}skills/ship-it/) | Shipping |`));
   assert.ok(page.includes(`| [\`/find-skills\`](${BASE}commands/find-skills/) | [skills.sh](https://skills.sh/) | Searching |`));
+});
+
+test('guide draws its diagram as self-contained SVG and links commands', (t) => {
+  const page = render(fixture(t)).get('guides/sdlc-guide.md');
+  assert.match(page, /^title: "Guide \(\/ship\)"\ndescription: "How \/ship works\."$/m);
+  assert.match(page, /<div class="mermaid-diagram" role="region" aria-label="Lifecycle diagram" tabindex="0"/);
+  const [svg] = page.match(/<svg[\s\S]*<\/svg>/);
+  assert.equal(svg.match(/class="edge"/g).length, 2);
+  const points = svg.match(/data-from="A" data-to="B"[^>]* points="([^"]+)"/)[1].split(' ').map((point) => point.split(',').map(Number));
+  assert.ok(points.at(-1)[1] - points[0][1] > Math.abs(points.at(-1)[0] - points[0][0]));
+  assert.doesNotMatch(svg, /@import|\n\s*\n/);
+  assert.ok(!page.includes('```mermaid'));
+  assert.ok(page.includes(`| [\`/ship [feature\\|repo]\`](${BASE}commands/ship/) |`));
+});
+
+test('diagram accepts comments, labels and chains, and falls back to the page title', (t) => {
+  const definition = '%% note\nflowchart LR\n  %% A --> Z\n  A[a --- b] -->|go --> on| B(b) ==> C-1{c}\n  D';
+  const page = render(fixture(t, { 'INSTALL.md': `# Install \`kit\`\n\n\`\`\`mermaid\n${definition}\n\`\`\`\n` })).get('install.md');
+  assert.ok(page.includes('aria-label="Install kit diagram"'));
+  assert.equal(page.match(/class="edge"/g).length, 2);
+});
+
+test('guide links between docs, install and gates become site links', (t) => {
+  const pages = render(fixture(t));
+  assert.ok(pages.get('guides/personal-ai-workflows.md').includes(
+    `See [guide](${BASE}guides/sdlc-guide/#lifecycle), [install](${BASE}install/) and [\`shared/commit-gate.md\`](${BASE}shared/commit-gate/).`,
+  ));
+  assert.match(pages.get('install.md'), /^---\ntitle: "Install kit"\n---\n\n```bash\n/);
 });
 
 test('body rewriting leaves fences and placeholders alone and escapes tags', (t) => {
@@ -110,6 +143,12 @@ const FAILURES = {
   'command missing from catalog': [{ 'commands/extra.md': '---\ndescription: Extra\n---\n' }, /missing from the catalog: extra/],
   'catalog command without a file': [{ 'docs/commands-catalog.md': `${CATALOG}| \`/gone\` | \`ship-it\` | Never |\n` }, /unknown command `\/gone`/],
   'catalog skill mismatch': [{ 'commands/ship.md': '---\ndescription: Ship\n---\n\nNothing here.\n' }, /doesn't reference it/],
+  'unreadable diagram': [{ 'INSTALL.md': '# Install\n\n## Flow\n\n```mermaid\nnonsense\n```\n' }, /INSTALL\.md: mermaid diagram under 'Flow' failed to render/],
+  ...Object.fromEntries(['C[open --> D', 'A --x B', 'A --o B', 'A ----> B', 'A -..-> B', 'A & B --> C'].map((statement) => [
+    `diagram statement ${statement}`,
+    [{ 'INSTALL.md': `# Install\n\n## Flow\n\n\`\`\`mermaid\n%% note\nflowchart LR\n  A --> B\n  ${statement}\n\`\`\`\n` }, /under 'Flow' failed to render: unsupported flowchart syntax/],
+  ])),
+  'dangling link in a guide': [{ 'docs/PERSONAL_AI_WORKFLOWS.md': '# Workflows\n\n[x](gone.md)\n' }, /missing file 'docs\/gone\.md'/],
   'gate missing from the index': [{ 'shared/new-gate.md': '# New gate\n' }, /gates without a purpose: new-gate/],
 };
 for (const [name, [overrides, expected]] of Object.entries(FAILURES)) {
@@ -132,9 +171,9 @@ test('regeneration picks up source edits and removes stale pages', (t) => {
   assert.ok(!fs.existsSync(stale));
 });
 
-test('repository sources produce a page for every command, skill and gate', () => {
+test('repository sources produce a page for every command, skill, gate and guide', () => {
   const repo = loadRepo(REPO_ROOT);
   const pages = renderPages(repo);
-  assert.equal(pages.size, repo.commands.size + repo.skills.size + repo.shared.size + 3);
+  assert.equal(pages.size, repo.commands.size + repo.skills.size + repo.shared.size + GUIDES.length + 3);
   assert.equal(repo.groups.length, 5);
 });

@@ -2,7 +2,7 @@
 feature: "docs-site"
 title: "Starlight documentation site"
 status: "building"
-version: 1
+version: 2
 created: "2026-12-23"
 updated: "2026-12-24"
 sources: ["conversation"]
@@ -55,7 +55,7 @@ The kit now spans 28 commands, 26 skills, and 14 shared gates, documented throug
 - **AC-6:** Catalog pages are generated from `commands/`, `skills/`, `shared/`, `docs/commands-catalog.md`, and `docs/` guides during the site build. Changing a command description in `commands/` and rebuilding changes the rendered page, with no manual edit under the site source tree.
 - **AC-7:** The SDLC guide and the personal workflows guide are reachable from the site navigation, and their mermaid diagrams render as diagrams in the built HTML, not as fenced code blocks.
 - **AC-8:** Pushing to `main` triggers a GitHub Actions workflow that builds the site and deploys it to GitHub Pages under the `/dev-agent-kit/` base path, with CSS and script assets loading correctly at that path.
-- **AC-9:** Rendered pages do not present raw `~/.agents/...` instruction lines as the primary navigation path. Harness-local references become internal site links or source links.
+- **AC-9:** Rendered pages do not present raw `~/.agents/...` instruction lines as the primary navigation path. Harness-local references become internal site links or source links. The install page keeps installed home-directory paths, because they state which files the installer creates or edits.
 - **AC-10:** `python3 scripts/validate-skills.py` still passes, and installer behavior is unchanged: `./scripts/install.sh` still installs the same targets and flags as before the site existed.
 
 ## Edge cases and failure modes

@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import { BASE, REPO_ROOT, REPO_URL, loadRepo } from './scripts/generate-content.mjs';
+import { BASE, GUIDES, REPO_ROOT, REPO_URL, loadRepo } from './scripts/generate-content.mjs';
 
 const { groups } = loadRepo(REPO_ROOT);
 
@@ -15,6 +15,7 @@ export default defineConfig({
       description: 'Agent Skills, shared safety gates, and slash commands for Claude Code and OpenCode.',
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       sidebar: [
+        { label: 'Guides', items: GUIDES.map(({ slug }) => slug) },
         {
           label: 'Commands',
           items: [
