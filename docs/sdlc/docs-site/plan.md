@@ -2,24 +2,24 @@
 feature: "docs-site"
 title: "Starlight documentation site"
 status: "building"
-version: 3
+version: 4
 planned_against:
-  spec_version: 2
+  spec_version: 3
   commit: "de7f8a3"
 updated: "2026-12-24"
 ---
 
 # Plan: Starlight documentation site
 
-> Contract: derived from [`spec.md`](./spec.md) v2 at commit `de7f8a3`. Keep slices small and verifiable.
+> Contract: derived from [`spec.md`](./spec.md) v3 at commit `de7f8a3`. Keep slices small and verifiable.
 
 ## Approach
 
-Two decisions shape the slice list, and both need a flag up front. First, Q1 is answered: skill and gate pages render the full source body below a summary block, so search covers the full text. Generated pages are `.md`, not `.mdx`, because source bodies contain `{...}` and `<...>` that MDX would parse as code. Second, deploying to GitHub Pages needs a one-time repository setting (Pages source set to GitHub Actions) that no code in this repo can flip; Slice 3 lists it as a manual verification step.
+Two decisions shape the slice list, and both need a flag up front. First, Q1 is answered: skill and gate pages render the full source body below a summary block, so search covers the full text. Generated pages are `.md`, not `.mdx`, because source bodies contain `{...}` and `<...>` that MDX would parse as code. Second, the site is hosted on Vercel and reached through the portfolio app's domain ([decision](decisions/2026-12-24-host-on-vercel.md)). That needs a one-time project import and a rewrite in the portfolio repository, which no code in this repo can do; Slice 3 lists both as manual verification steps.
 
 Design choice: a build-time generator script owns catalog pages, instead of Astro content collections reaching outside the site root. Starlight gives search, sidebar, and theming for free, which removes the custom web app cost discussed before planning. The trade-off is one small script to maintain, in exchange for a single tested path that parses frontmatter, reads catalog groups, rewrites `~/.agents/...` references into site links, and fails the build on malformed source. The validator already proves these file shapes, so the generator mirrors proven behavior.
 
-One representative flow, end to end: a maintainer edits the description in `commands/commit.md`. On `npm --prefix site run build`, the generator reads `commands/commit.md`, `skills/commit/SKILL.md`, `shared/*.md`, and the group tables in `docs/commands-catalog.md`. It writes a command page under the generated docs tree, resolves the `~/.agents/skills/commit/SKILL.md` reference to the internal skill page, and records the shared gates the skill names. Astro then builds static HTML, Pagefind indexes the output, and the Pages workflow publishes the result. Critical failure handling sits at generation: missing frontmatter or a dangling reference exits nonzero, the workflow fails before deploy, and the live site keeps serving the previous build unchanged.
+One representative flow, end to end: a maintainer edits the description in `commands/commit.md`. On `npm --prefix site run build`, the generator reads `commands/commit.md`, `skills/commit/SKILL.md`, `shared/*.md`, and the group tables in `docs/commands-catalog.md`. It writes a command page under the generated docs tree, resolves the `~/.agents/skills/commit/SKILL.md` reference to the internal skill page, and records the shared gates the skill names. Astro then builds static HTML, Pagefind indexes the output, and Vercel publishes the result. Critical failure handling sits at generation: missing frontmatter or a dangling reference exits nonzero, the deployment fails, and the live site keeps serving the previous build unchanged.
 
 ## Codebase anchors
 
@@ -43,7 +43,7 @@ One representative flow, end to end: a maintainer edits the description in `comm
 | `AC-5` | Slice 1 | Grouped index from `docs/commands-catalog.md`; interactive filter lands in Slice 3 |
 | `AC-6` | Slice 1 | Generator runs in the site build; no hand-written catalog pages |
 | `AC-7` | Slice 2 | Guides imported with rendered mermaid |
-| `AC-8` | Slice 3 | GitHub Pages workflow under `/dev-agent-kit/` |
+| `AC-8` | Slice 3 | `vercel.json` build under `/dev-agent-kit` |
 | `AC-9` | Slices 1 and 2 | Reference rewriting in the generator, guide paths in Slice 2 |
 | `AC-10` | Slice 3 | Validator pass recorded; installer untouched in every slice |
 
@@ -115,31 +115,34 @@ One representative flow, end to end: a maintainer edits the description in `comm
   - `! grep -rq '```mermaid' site/dist/guides/` (no raw mermaid fence ships as visible code)
   - `python3 scripts/validate-skills.py`
 
-### Slice 3: Command finder polish and GitHub Pages deploy
+### Slice 3: Command finder polish and Vercel deploy
 
-- **Goal:** The home page gains an interactive, keyboard-operable command finder with group filtering, the site deploys through GitHub Actions to Pages, and repo docs point at the site.
+- **Goal:** The home page gains an interactive, keyboard-operable command finder with group filtering, the site deploys to Vercel, and repo docs point at the site.
 - **Covers:** `AC-5`, `AC-8`, `AC-10`
 - **Files:**
   - `site/src/components/CommandFinder.astro` (create, group filter chips over the generated command manifest)
   - `site/src/content/docs/index.mdx` (modify, mount the finder)
-  - `.github/workflows/pages.yml` (create, `npm ci`, build, `actions/deploy-pages`)
+  - `vercel.json` (create, install, test, build into a `dev-agent-kit` output folder)
+  - `site/astro.config.mjs` (modify, public site address and URLs without trailing slashes)
+  - `docs/sdlc/docs-site/decisions/2026-12-24-host-on-vercel.md` (create, hosting decision)
   - `README.md` (modify, one-line pointer to the documentation site near the top)
   - `.sdlc/config.json` (modify, set `build` to `npm --prefix site run build` and `dev` to `npm --prefix site run dev`)
-  - `site/scripts/generate-content.mjs` (modify only if the finder manifest needs a field the Slice 1 output lacks)
+  - `site/scripts/generate-content.mjs`, `site/scripts/generate-content.test.mjs` (modify, links without trailing slashes)
 - **Pitfalls:**
-  - The workflow Node version must satisfy the Astro version the scaffold installs. Read the scaffold `engines` field at build time and pin the workflow to match, rather than guessing an LTS number in the plan.
+  - The Vercel Node version must satisfy the Astro `engines` field. New projects default to the latest LTS, which does.
+  - The portfolio app redirects `/path/` to `/path`, so relative links break on the home page. Use absolute links that include the base path.
   - Base path mistakes break assets only on the deployed site, not in a local build. Check built HTML asset URLs carry the `/dev-agent-kit/` prefix before merging.
   - The finder is a progressive enhancement. With scripts disabled, the grouped static lists from Slice 1 must still let a visitor reach every command page.
   - Custom component work follows `shared/a11y-gate.md`: real buttons, visible focus, accessible names, and results announced in text.
 - **Done when:**
-  - A push-shaped local run of the workflow steps succeeds: clean install, build, Pagefind index present, asset URLs carry the base path.
+  - A local run of the `vercel.json` commands succeeds: clean install, build, Pagefind index present, asset URLs carry the base path.
   - Filtering by the personal SDLC group narrows the finder to the eight `sdlc-*` commands.
   - The validator passes and `.sdlc/config.json` records the site build and dev commands.
 - **Verify:**
   - `npm --prefix site run build`
   - `test -d site/dist/pagefind`
   - `python3 scripts/validate-skills.py`
-  - Workflow file reviewed line by line against the Pages action inputs, since no local runner exists in this repo yet
+  - The `installCommand` and `buildCommand` from `vercel.json`, run in a clean clone
 
 ## Risks and assumptions
 
@@ -147,24 +150,25 @@ One representative flow, end to end: a maintainer edits the description in `comm
 | :--- | :--- | :--- |
 | Q3 grouping source: catalog tables versus new frontmatter field | assumption | Generator parses `docs/commands-catalog.md`. A malformed table fails the build instead of dropping a command, and the 28-page count check in Slice 1 catches silent loss. |
 | Mermaid integration quality varies across Starlight versions | risk | Slice 2 verifies rendered markup in built HTML. Worst case the diagram becomes a static SVG exported from the same source, with the mermaid source retained in `docs/`. |
-| GitHub Pages source setting is manual, outside the repo | risk | Slice 3 verification lists the one-time setting step. The workflow merges safely before the setting flips; deploys start working once it is set to GitHub Actions. |
+| Vercel import and portfolio rewrite are manual, outside the repo | risk | Slice 3 verification lists both. The README link returns 404 until they are done. |
 | Astro scaffold version drift between planning and build | risk | Slice 1 pins whatever the scaffold installs that day and records Node requirements from its own metadata. The plan names file roles, not versions. |
 | Generated content committed by habit breaks AC-6 | risk | `.gitignore` excludes generated folders in Slice 1, and the count checks prove regeneration from sources. |
 
 ## Manual and UI verification
 
-- [ ] Keyboard-only flow: tab to search, run a query, open a result, and confirm visible focus at every step.
-- [ ] Command finder with scripts disabled still exposes every command through static grouped lists.
-- [ ] Group filter narrows to the eight personal SDLC commands and back to all 28.
-- [ ] Command page for `/sdlc-plan` links to the `sdlc-plan` skill page and to `docs/sdlc/` outputs named in the skill.
-- [ ] Built HTML asset URLs carry `/dev-agent-kit/` and pages load styled from that path.
-- [ ] Repository Pages source is set to GitHub Actions (one-time manual setting, then the workflow deploys on push to `main`).
-- [ ] Mobile viewport: home finder and guide tables remain readable without horizontal scrolling of the page body.
+- [x] Keyboard-only flow: tab to search, run a query, open a result, and confirm visible focus at every step.
+- [x] Command finder with scripts disabled still exposes every command through static grouped lists.
+- [x] Group filter narrows to the eight personal SDLC commands and back to all 28.
+- [x] Command page for `/sdlc-plan` links to the `sdlc-plan` skill page and to `docs/sdlc/` outputs named in the skill.
+- [x] Built HTML asset URLs carry `/dev-agent-kit/` and pages load styled from that path.
+- [ ] The repository is imported as a Vercel project, and a push to `main` deploys it.
+- [ ] The portfolio app forwards `/dev-agent-kit` to that project, and `iamsainikhil.com/dev-agent-kit` loads with styles and search.
+- [x] Mobile viewport: home finder and guide tables remain readable without horizontal scrolling of the page body.
 
 ## Progress
 
 | Slice | Title | Status | Commit / PR |
 | :--- | :--- | :--- | :--- |
 | 1 | Scaffold Starlight and generate catalog pages | done | [#1](https://github.com/iamsainikhil/dev-agent-kit/pull/1) |
-| 2 | Import guides with rendered diagrams | done | branch `docs-site-guides` |
-| 3 | Command finder polish and GitHub Pages deploy | todo | - |
+| 2 | Import guides with rendered diagrams | done | [#2](https://github.com/iamsainikhil/dev-agent-kit/pull/2) |
+| 3 | Command finder polish and Vercel deploy | done | branch `docs-site-deploy` |

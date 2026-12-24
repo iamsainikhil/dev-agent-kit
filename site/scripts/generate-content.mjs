@@ -168,17 +168,17 @@ export function loadRepo(root) {
 }
 
 const sourceUrl = (file) => `${REPO_URL}/blob/main/${file}`;
-const commandLink = (name) => `[\`/${name}\`](${BASE}commands/${name}/)`;
-const skillLink = (name) => (name ? `[\`${name}\`](${BASE}skills/${name}/)` : `[skills.sh](${SKILLS_SH})`);
-const sharedLink = (name) => `[\`${name}.md\`](${BASE}shared/${name}/)`;
+const commandLink = (name) => `[\`/${name}\`](${BASE}commands/${name})`;
+const skillLink = (name) => (name ? `[\`${name}\`](${BASE}skills/${name})` : `[skills.sh](${SKILLS_SH})`);
+const sharedLink = (name) => `[\`${name}.md\`](${BASE}shared/${name})`;
 
 function resolveRepoPath(repo, file, source) {
   const guide = GUIDES.find((entry) => entry.source === file);
-  if (guide) return `${BASE}${guide.slug}/`;
+  if (guide) return `${BASE}${guide.slug}`;
   const [, area, name, rest] = file.match(/^(skills|shared)\/([\w-]+)(?:\.md|\/(.+))?$/) ?? [];
   if (area === 'skills' && EXTERNAL_SKILLS.has(name)) return SKILLS_SH;
-  if (area === 'skills' && rest === 'SKILL.md' && repo.skills.has(name)) return `${BASE}skills/${name}/`;
-  if (area === 'shared' && repo.shared.has(name)) return `${BASE}shared/${name}/`;
+  if (area === 'skills' && rest === 'SKILL.md' && repo.skills.has(name)) return `${BASE}skills/${name}`;
+  if (area === 'shared' && repo.shared.has(name)) return `${BASE}shared/${name}`;
   if (file.startsWith('../') || !fs.existsSync(path.join(repo.root, file))) {
     throw new Error(`${source}: reference to missing file '${file}'`);
   }
@@ -195,7 +195,7 @@ function linkCodeSpan(repo, code, source) {
   const gate = code.match(/^(?:shared\/)?([a-z0-9-]+)\.md$/)?.[1];
   if (repo.shared.has(gate) && source !== `shared/${gate}.md`) return sharedLink(gate);
   const command = code.match(/^\/([a-z0-9-]+)(?: |$)/)?.[1];
-  return repo.commands.has(command) ? `[\`${code}\`](${BASE}commands/${command}/)` : null;
+  return repo.commands.has(command) ? `[\`${code}\`](${BASE}commands/${command})` : null;
 }
 
 const escapeHtml = (text) => text.replace(/<(?=[A-Za-z/])(?!https?:)/g, '&lt;');
@@ -347,7 +347,7 @@ export function renderPages(repo) {
           ['Use when', rewriteInline(repo, useWhen, CATALOG)],
           ['Backing skill', skillLink(skill)],
           ['Argument hint', argumentHint && `\`${argumentHint}\``],
-          ['Group', `[${group.name}](${BASE}commands/#${group.slug})`],
+          ['Group', `[${group.name}](${BASE}commands#${group.slug})`],
           ['Source', `[${source}](${sourceUrl(source)})`],
         ]),
       ],

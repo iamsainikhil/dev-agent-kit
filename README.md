@@ -2,6 +2,8 @@
 
 **Harness-agnostic Agent Skills, shared safety gates, slash commands, and a personal-project SDLC suite (`/sdlc-*`) built for Claude Code and OpenCode** (standalone CLI, Desktop, and VS Code extensions).
 
+**Documentation site:** [iamsainikhil.com/dev-agent-kit](https://iamsainikhil.com/dev-agent-kit)
+
 An agent can invent requirements, write 40 files, commit, and open a pull request in one run. That feels fast until you spend an hour undoing silent assumptions. This kit splits the work into clear, verifiable stages with explicit gates you can approve, revise, or refuse.
 
 <p align="center">
