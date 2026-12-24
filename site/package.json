@@ -1,0 +1,19 @@
+{
+  "name": "site",
+  "version": "1.0.0",
+  "description": "Generated documentation website for dev-agent-kit",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "keywords": [
+    "docs",
+    "starlight"
+  ],
+  "author": "System",
+  "license": "MIT",
+  "devDependencies": {
+    "astro": "^4.0.0"
+  }
+}
