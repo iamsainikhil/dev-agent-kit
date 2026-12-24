@@ -1,0 +1,138 @@
+---
+import { groups } from '../generated/catalog.json';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const total = groups.reduce((count, group) => count + group.commands.length, 0);
+---
+
+<command-finder class="not-content" data-total={total}>
+  <div class="controls" data-controls hidden>
+    <div class="chips" role="group" aria-label="Filter commands by group">
+      <button type="button" data-filter="" aria-pressed="true">All</button>
+      {groups.map(({ slug, name }) => (
+        <button type="button" data-filter={slug} aria-pressed="false">{name}</button>
+      ))}
+    </div>
+    <p role="status" data-status>Showing all {total} commands.</p>
+  </div>
+  {groups.map(({ slug, name, commands }) => (
+    <section data-group={slug} data-name={name} data-count={commands.length}>
+      <h3><a href={`${base}/commands#${slug}`}>{name}</a></h3>
+      <ul>
+        {commands.map((command) => (
+          <li>
+            <a href={`${base}/commands/${command.name}`}><code>/{command.name}</code></a>
+            <span>{command.description}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</command-finder>
+
+<script>
+  class CommandFinder extends HTMLElement {
+    connectedCallback() {
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+      for (const button of buttons) {
+        button.addEventListener('click', () => this.filter(button, buttons));
+      }
+      this.querySelector<HTMLElement>('[data-controls]')!.hidden = false;
+    }
+
+    filter(selected: HTMLButtonElement, buttons: HTMLButtonElement[]) {
+      const group = selected.dataset.filter;
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button === selected));
+      let message = `Showing all ${this.dataset.total} commands.`;
+      for (const section of this.querySelectorAll<HTMLElement>('[data-group]')) {
+        section.hidden = Boolean(group) && section.dataset.group !== group;
+        if (section.dataset.group === group) {
+          message = `Showing ${section.dataset.count} of ${this.dataset.total} commands: ${section.dataset.name}.`;
+        }
+      }
+      this.querySelector('[data-status]')!.textContent = message;
+    }
+  }
+
+  customElements.define('command-finder', CommandFinder);
+</script>
+
+<style>
+  command-finder {
+    display: block;
+    margin-top: 1rem;
+  }
+  .controls:not([hidden]) {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  button {
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-3);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sl-color-white);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--sl-color-text-accent);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--sl-color-text-accent);
+    background: var(--sl-color-text-accent);
+    color: var(--sl-color-text-invert);
+  }
+  button[aria-pressed='true']::before {
+    content: '\2713\00a0' / '';
+  }
+  p {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+  }
+  h3 {
+    margin-top: 1.5rem;
+    font-size: var(--sl-text-h4);
+  }
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+  }
+  ul {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  li a {
+    color: var(--sl-color-text-accent);
+  }
+  code {
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-code);
+  }
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

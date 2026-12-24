@@ -9,7 +9,7 @@
     "test": "python3 scripts/validate-skills.py",
     "lint": "",
     "typecheck": "",
-    "build": "",
-    "dev": ""
+    "build": "npm --prefix site run build",
+    "dev": "npm --prefix site run dev"
   }
 }

@@ -6,9 +6,9 @@ import { BASE, GUIDES, REPO_ROOT, REPO_URL, loadRepo } from './scripts/generate-
 const { groups } = loadRepo(REPO_ROOT);
 
 export default defineConfig({
-  site: 'https://iamsainikhil.github.io',
+  site: 'https://iamsainikhil.com',
   base: BASE,
-  trailingSlash: 'always',
+  trailingSlash: 'never',
   integrations: [
     starlight({
       title: 'dev-agent-kit',

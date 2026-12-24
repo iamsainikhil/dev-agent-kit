@@ -38,8 +38,8 @@ test('command page shows description, argument hint, group and backing skill', (
   assert.match(page, /^title: "\/ship"$/m);
   assert.match(page, /^Ship &lt;feature> work$/m);
   assert.ok(page.includes('```text\n/ship [feature]\n```'));
-  assert.ok(page.includes(`[\`ship-it\`](${BASE}skills/ship-it/)`));
-  assert.ok(page.includes(`[Git & delivery](${BASE}commands/#git--delivery)`));
+  assert.ok(page.includes(`[\`ship-it\`](${BASE}skills/ship-it)`));
+  assert.ok(page.includes(`[Git & delivery](${BASE}commands#git--delivery)`));
   assert.ok(!page.includes('~/.agents'));
 });
 
@@ -52,14 +52,14 @@ test('skill page folds the description, lists supporting files and keeps the bod
   const page = render(fixture(t)).get('skills/ship-it.md');
   assert.match(page, /^description: "Ship a feature safely\."$/m);
   assert.ok(page.includes(`[references/notes.md](${REPO_URL}/blob/main/skills/ship-it/references/notes.md)`));
-  assert.ok(page.includes(`Follow [\`commit-gate.md\`](${BASE}shared/commit-gate/).`));
+  assert.ok(page.includes(`Follow [\`commit-gate.md\`](${BASE}shared/commit-gate).`));
   assert.ok(!page.includes('# Ship it'));
 });
 
 test('shared page drops the title suffix and lists the skills that use it', (t) => {
   const page = render(fixture(t)).get('shared/commit-gate.md');
   assert.match(page, /^title: "Commit gate"$/m);
-  assert.ok(page.includes(`**Used by:** [\`ship-it\`](${BASE}skills/ship-it/)`));
+  assert.ok(page.includes(`**Used by:** [\`ship-it\`](${BASE}skills/ship-it)`));
 });
 
 test('descriptions keep tags inside code spans and escape pipes in tables', (t) => {
@@ -73,8 +73,8 @@ test('descriptions keep tags inside code spans and escape pipes in tables', (t) 
 test('commands index lists every command under its group', (t) => {
   const page = render(fixture(t)).get('commands.md');
   assert.match(page, /^## Git & delivery$/m);
-  assert.ok(page.includes(`| [\`/ship\`](${BASE}commands/ship/) | [\`ship-it\`](${BASE}skills/ship-it/) | Shipping |`));
-  assert.ok(page.includes(`| [\`/find-skills\`](${BASE}commands/find-skills/) | [skills.sh](https://skills.sh/) | Searching |`));
+  assert.ok(page.includes(`| [\`/ship\`](${BASE}commands/ship) | [\`ship-it\`](${BASE}skills/ship-it) | Shipping |`));
+  assert.ok(page.includes(`| [\`/find-skills\`](${BASE}commands/find-skills) | [skills.sh](https://skills.sh/) | Searching |`));
 });
 
 test('guide draws its diagram as self-contained SVG and links commands', (t) => {
@@ -87,7 +87,7 @@ test('guide draws its diagram as self-contained SVG and links commands', (t) => 
   assert.ok(points.at(-1)[1] - points[0][1] > Math.abs(points.at(-1)[0] - points[0][0]));
   assert.doesNotMatch(svg, /@import|\n\s*\n/);
   assert.ok(!page.includes('```mermaid'));
-  assert.ok(page.includes(`| [\`/ship [feature\\|repo]\`](${BASE}commands/ship/) |`));
+  assert.ok(page.includes(`| [\`/ship [feature\\|repo]\`](${BASE}commands/ship) |`));
 });
 
 test('diagram accepts comments, labels and chains, and falls back to the page title', (t) => {
@@ -100,7 +100,7 @@ test('diagram accepts comments, labels and chains, and falls back to the page ti
 test('guide links between docs, install and gates become site links', (t) => {
   const pages = render(fixture(t));
   assert.ok(pages.get('guides/personal-ai-workflows.md').includes(
-    `See [guide](${BASE}guides/sdlc-guide/#lifecycle), [install](${BASE}install/) and [\`shared/commit-gate.md\`](${BASE}shared/commit-gate/).`,
+    `See [guide](${BASE}guides/sdlc-guide#lifecycle), [install](${BASE}install) and [\`shared/commit-gate.md\`](${BASE}shared/commit-gate).`,
   ));
   assert.match(pages.get('install.md'), /^---\ntitle: "Install kit"\n---\n\n```bash\n/);
 });
@@ -112,14 +112,14 @@ test('body rewriting leaves fences and placeholders alone and escapes tags', (t)
   assert.equal(rewrite(fence), fence);
   assert.equal(rewrite('Use `~/.agents/skills/<name>/SKILL.md`'), 'Use `~/.agents/skills/<name>/SKILL.md`');
   assert.equal(rewrite('Pick <name> or `<name>`'), 'Pick &lt;name> or `<name>`');
-  assert.equal(rewrite('Run `/ship`'), `Run [\`/ship\`](${BASE}commands/ship/)`);
+  assert.equal(rewrite('Run `/ship`'), `Run [\`/ship\`](${BASE}commands/ship)`);
   assert.equal(
     rewrite('[notes](references/notes.md#top)'),
     `[notes](${REPO_URL}/blob/main/skills/ship-it/references/notes.md#top)`,
   );
   assert.equal(rewrite('[`x`](https://example.com)'), '[`x`](https://example.com)');
-  assert.equal(rewrite('[gate](../../shared/commit-gate.md "Gate")'), `[gate](${BASE}shared/commit-gate/ "Gate")`);
-  assert.equal(rewrite('See `commit-gate.md`'), `See [\`commit-gate.md\`](${BASE}shared/commit-gate/)`);
+  assert.equal(rewrite('[gate](../../shared/commit-gate.md "Gate")'), `[gate](${BASE}shared/commit-gate "Gate")`);
+  assert.equal(rewrite('See `commit-gate.md`'), `See [\`commit-gate.md\`](${BASE}shared/commit-gate)`);
   const listFence = '- ```sh\n  echo <name>\n  ```\n- Pick <name>';
   assert.equal(rewrite(listFence), listFence.replace('Pick <', 'Pick &lt;'));
 });

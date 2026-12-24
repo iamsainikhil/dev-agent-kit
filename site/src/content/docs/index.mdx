@@ -3,7 +3,7 @@ title: dev-agent-kit
 description: Agent Skills, shared safety gates, and slash commands for Claude Code and OpenCode.
 ---
 
-import { groups } from '../../generated/catalog.json';
+import CommandFinder from '../../components/CommandFinder.astro';
 
 Slash commands, Agent Skills, and shared safety gates for Claude Code and OpenCode. They split agent work into stages you can approve, revise, or refuse.
 
@@ -15,22 +15,14 @@ cd dev-agent-kit
 ./scripts/install.sh
 ```
 
-To preview without changing your home directory, run `DRY_RUN=1 ./scripts/install.sh`.
+To preview without changing your home directory, run `DRY_RUN=1 ./scripts/install.sh`. See [the install guide](/dev-agent-kit/install) for flags and editor setup.
 
 ## Where to start
 
-- **Start the personal SDLC:** run [`/sdlc-init`](commands/sdlc-init/) in your repo, then [`/sdlc-spec`](commands/sdlc-spec/).
-- **Pick a command for a situation:** choose a group below.
-- **Browse everything:** [all commands](commands/), [all skills](skills/), and [all shared gates](shared/).
+- **Start the personal SDLC:** run [`/sdlc-init`](/dev-agent-kit/commands/sdlc-init) in your repo, then [`/sdlc-spec`](/dev-agent-kit/commands/sdlc-spec).
+- **Pick a command for a situation:** filter the list below by group.
+- **Browse everything:** [all commands](/dev-agent-kit/commands), [all skills](/dev-agent-kit/skills), and [all shared gates](/dev-agent-kit/shared).
 
 ## Commands by situation
 
-<ul>
-  {groups.map((group) => (
-    <li>
-      <a href={`commands/#${group.slug}`}>{group.name}</a>: {group.commands.map(({ name }, i) => (
-        <>{i > 0 && ', '}<a href={`commands/${name}/`}><code>/{name}</code></a></>
-      ))}
-    </li>
-  ))}
-</ul>
+<CommandFinder />
