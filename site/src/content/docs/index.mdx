@@ -1,0 +1,36 @@
+---
+title: dev-agent-kit
+description: Agent Skills, shared safety gates, and slash commands for Claude Code and OpenCode.
+---
+
+import { groups } from '../../generated/catalog.json';
+
+Slash commands, Agent Skills, and shared safety gates for Claude Code and OpenCode. They split agent work into stages you can approve, revise, or refuse.
+
+## Install
+
+```bash
+git clone https://github.com/iamsainikhil/dev-agent-kit.git
+cd dev-agent-kit
+./scripts/install.sh
+```
+
+To preview without changing your home directory, run `DRY_RUN=1 ./scripts/install.sh`.
+
+## Where to start
+
+- **Start the personal SDLC:** run [`/sdlc-init`](commands/sdlc-init/) in your repo, then [`/sdlc-spec`](commands/sdlc-spec/).
+- **Pick a command for a situation:** choose a group below.
+- **Browse everything:** [all commands](commands/), [all skills](skills/), and [all shared gates](shared/).
+
+## Commands by situation
+
+<ul>
+  {groups.map((group) => (
+    <li>
+      <a href={`commands/#${group.slug}`}>{group.name}</a>: {group.commands.map(({ name }, i) => (
+        <>{i > 0 && ', '}<a href={`commands/${name}/`}><code>/{name}</code></a></>
+      ))}
+    </li>
+  ))}
+</ul>

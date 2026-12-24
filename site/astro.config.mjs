@@ -1,0 +1,42 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import { BASE, REPO_ROOT, REPO_URL, loadRepo } from './scripts/generate-content.mjs';
+
+const { groups } = loadRepo(REPO_ROOT);
+
+export default defineConfig({
+  site: 'https://iamsainikhil.github.io',
+  base: BASE,
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: 'dev-agent-kit',
+      description: 'Agent Skills, shared safety gates, and slash commands for Claude Code and OpenCode.',
+      social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
+      sidebar: [
+        {
+          label: 'Commands',
+          items: [
+            { label: 'All commands', slug: 'commands' },
+            ...groups.map((group) => ({
+              label: group.name,
+              collapsed: true,
+              items: group.commands.map(({ name }) => ({ label: `/${name}`, slug: `commands/${name}` })),
+            })),
+          ],
+        },
+        {
+          label: 'Skills',
+          collapsed: true,
+          items: [{ label: 'All skills', slug: 'skills' }, { autogenerate: { directory: 'skills' } }],
+        },
+        {
+          label: 'Shared gates',
+          collapsed: true,
+          items: [{ label: 'All shared gates', slug: 'shared' }, { autogenerate: { directory: 'shared' } }],
+        },
+      ],
+    }),
+  ],
+});

@@ -1,19 +1,19 @@
 ---
 feature: "docs-site"
 title: "Starlight documentation site"
-status: "planned"
+status: "building"
 version: 1
 created: "2026-12-23"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources: ["conversation"]
-open_questions: ["Q1", "Q2", "Q3", "Q4"]
+open_questions: ["Q2", "Q3", "Q4"]
 ---
 
 # Spec: Starlight documentation site
 
 ## Summary
 
-Build a static documentation site for dev-agent-kit with Astro Starlight, generated at build time from the markdown files already in this repository. A visitor can search and browse every command, skill, and shared gate, follow the command-to-skill chain, and read the SDLC and workflow guides as rendered pages. Repo markdown stays the single source of truth. Material exclusions: no backend, database, accounts, CMS, or in-browser editing (see `## Non-goals`). Open choices Q1 to Q4 below carry safe interim assumptions that planning and build can proceed against.
+Build a static documentation site for dev-agent-kit with Astro Starlight, generated at build time from the markdown files already in this repository. A visitor can search and browse every command, skill, and shared gate, follow the command-to-skill chain, and read the SDLC and workflow guides as rendered pages. Repo markdown stays the single source of truth. Material exclusions: no backend, database, accounts, CMS, or in-browser editing (see `## Non-goals`). Q1 is answered; open choices Q2 to Q4 below carry safe interim assumptions that planning and build can proceed against.
 
 ## Problem
 
@@ -78,7 +78,7 @@ The kit now spans 28 commands, 26 skills, and 14 shared gates, documented throug
 
 | ID | Question | Impact | Interim assumption |
 | :--- | :--- | :--- | :--- |
-| Q1 | Do skill and gate pages render the full source body, or a summary with a link to the full source on GitHub? | AC-2, AC-3, AC-4 search depth | Full body content is rendered in the generated page, supplementing summary/reference links. |
+| Q1 | Do skill and gate pages render the full source body, or a summary with a link to the full source on GitHub? | AC-2, AC-3, AC-4 search depth | Answered 2026-12-24: full body content is rendered in the generated page, below summary and reference links. |
 | Q2 | Is a custom domain wanted for v1? | AC-8 URL and workflow config | No. GitHub Pages project URL only. Use the default repo structure. |
 | Q3 | Should command groups come from a new `category` frontmatter field or from the existing catalog groupings? | AC-5, generator complexity | Parse the group tables in `docs/commands-catalog.md` at build time. No source schema change in v1. |
 | Q4 | Does the deep tracker reference (`docs/implement-ticket-reference.md`, 365 lines) become a site guide page in v1? | AC-7 scope | No. Guides in v1 are the SDLC guide, the personal workflows doc, and install instructions. The tracker reference stays a repo document linked from the tracker pipeline pages. |
