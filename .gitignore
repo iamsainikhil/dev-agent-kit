@@ -6,4 +6,14 @@ __pycache__/
 *.local
 
 .sdlc/scratchpad/
+
 site/node_modules/
+site/dist/
+site/.astro/
+site/src/generated/
+site/src/content/docs/commands/
+site/src/content/docs/commands.md
+site/src/content/docs/skills/
+site/src/content/docs/skills.md
+site/src/content/docs/shared/
+site/src/content/docs/shared.md

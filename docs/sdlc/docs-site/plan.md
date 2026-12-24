@@ -1,12 +1,12 @@
 ---
 feature: "docs-site"
 title: "Starlight documentation site"
-status: "planned"
-version: 1
+status: "building"
+version: 2
 planned_against:
   spec_version: 1
   commit: "de7f8a3"
-updated: "2026-12-23"
+updated: "2026-12-24"
 ---
 
 # Plan: Starlight documentation site
@@ -15,7 +15,7 @@ updated: "2026-12-23"
 
 ## Approach
 
-Two decisions shape the slice list, and both need a flag up front. First, open question Q1 (full skill bodies versus summary-led pages) is unresolved in the spec; the interim assumption is summary-led skill and gate pages, which keeps Slice 1 to generation of indexes and summaries. If the build shows full-text search value is poor without bodies, that becomes a recorded revision, not a silent scope change. Second, deploying to GitHub Pages needs a one-time repository setting (Pages source set to GitHub Actions) that no code in this repo can flip; Slice 3 lists it as a manual verification step.
+Two decisions shape the slice list, and both need a flag up front. First, Q1 is answered: skill and gate pages render the full source body below a summary block, so search covers the full text. Generated pages are `.md`, not `.mdx`, because source bodies contain `{...}` and `<...>` that MDX would parse as code. Second, deploying to GitHub Pages needs a one-time repository setting (Pages source set to GitHub Actions) that no code in this repo can flip; Slice 3 lists it as a manual verification step.
 
 Design choice: a build-time generator script owns catalog pages, instead of Astro content collections reaching outside the site root. Starlight gives search, sidebar, and theming for free, which removes the custom web app cost discussed before planning. The trade-off is one small script to maintain, in exchange for a single tested path that parses frontmatter, reads catalog groups, rewrites `~/.agents/...` references into site links, and fails the build on malformed source. The validator already proves these file shapes, so the generator mirrors proven behavior.
 
@@ -37,7 +37,7 @@ One representative flow, end to end: a maintainer edits the description in `comm
 | Criterion | Slice | Notes |
 | :--- | :--- | :--- |
 | `AC-1` | Slice 1 | Command pages generated from `commands/` plus catalog groups |
-| `AC-2` | Slice 1 | Summary-led per Q1 interim assumption |
+| `AC-2` | Slice 1 | Full source body below a summary block, per Q1 |
 | `AC-3` | Slice 1 | Shared gate pages generated from `shared/` |
 | `AC-4` | Slice 1 | Pagefind index produced by the same build; spot-checked in Slice 3 |
 | `AC-5` | Slice 1 | Grouped index from `docs/commands-catalog.md`; interactive filter lands in Slice 3 |
@@ -61,9 +61,15 @@ One representative flow, end to end: a maintainer edits the description in `comm
   - `site/src/content.config.ts` (create, docs collection wiring)
   - `site/src/content/docs/index.mdx` (create, home page with install snippet and grouped entries)
   - `site/scripts/generate-content.mjs` (create, reads repo-root `commands/`, `skills/`, `shared/`, and `docs/commands-catalog.md`; writes generated command, skill, and shared pages; rewrites `~/.agents/...` references to site links)
-  - `site/src/content/docs/commands/*.mdx` (generated, gitignored, regenerated on every build)
-  - `site/src/content/docs/skills/*.mdx` (generated, gitignored)
-  - `site/src/content/docs/shared/*.mdx` (generated, gitignored)
+  - `site/src/content/docs/commands/*.md` and `commands.md` (generated, gitignored, regenerated on every build)
+  - `site/src/content/docs/skills/*.md` and `skills.md` (generated, gitignored)
+  - `site/src/content/docs/shared/*.md` and `shared.md` (generated, gitignored)
+  - `site/src/generated/catalog.json` (generated, gitignored, command groups for the home page and the Slice 3 finder)
+  - `site/scripts/generate-content.test.mjs` (create, rewriting and build-failure tests)
+  - `site/.npmrc` (create, public npm registry)
+  - `site/public/favicon.svg` (create, terminal-prompt mark)
+  - `site/src/astro.config.mjs`, `site/src/env.d.ts`, `site/.astro/types.d.ts` (delete, leftovers from the placeholder scaffold)
+  - `commands/{implement-ticket,ticket-plan,ticket-build,ticket-ship}.md` (modify, quote descriptions that were invalid YAML)
   - `.gitignore` (modify, ignore `site/node_modules/`, `site/dist/`, and the generated docs folders)
 - **Pitfalls:**
   - Astro glob content collections reaching outside the site root pull in Vite filesystem constraints and a second frontmatter dialect. The generator keeps one path; do not wire `commands/` or `skills/` as collection sources directly.
@@ -75,10 +81,11 @@ One representative flow, end to end: a maintainer edits the description in `comm
   - A command page for `/commit` shows the source description and links to the `commit` skill page, which links onward to its shared gates.
   - The build output contains a Pagefind index directory.
 - **Verify:**
+  - `npm --prefix site test`
   - `npm --prefix site run build`
-  - `find site/src/content/docs/commands -name '*.mdx' | wc -l` (expect 28)
-  - `find site/src/content/docs/skills -name '*.mdx' | wc -l` (expect 26)
-  - `find site/src/content/docs/shared -name '*.mdx' | wc -l` (expect 14)
+  - `find site/src/content/docs/commands -name '*.md' | wc -l` (expect 28)
+  - `find site/src/content/docs/skills -name '*.md' | wc -l` (expect 26)
+  - `find site/src/content/docs/shared -name '*.md' | wc -l` (expect 14)
   - `python3 scripts/validate-skills.py`
 
 ### Slice 2: Import guides with rendered diagrams
@@ -89,8 +96,8 @@ One representative flow, end to end: a maintainer edits the description in `comm
   - `site/scripts/generate-content.mjs` (modify, add guide import and reference rewriting for `docs/` pages)
   - `site/package.json` (modify, add the mermaid rendering integration chosen at scaffold time)
   - `site/astro.config.mjs` (modify, register sidebar guide entries and the mermaid integration)
-  - `site/src/content/docs/guides/*.mdx` (generated, gitignored, built from `docs/sdlc-guide.md` and `docs/PERSONAL_AI_WORKFLOWS.md`)
-  - `site/src/content/docs/install.mdx` (generated, gitignored, built from `INSTALL.md` with harness-local paths trimmed per AC-9)
+  - `site/src/content/docs/guides/*.md` (generated, gitignored, built from `docs/sdlc-guide.md` and `docs/PERSONAL_AI_WORKFLOWS.md`)
+  - `site/src/content/docs/install.md` (generated, gitignored, built from `INSTALL.md` with harness-local paths trimmed per AC-9)
 - **Pitfalls:**
   - Starlight renders fenced mermaid as code unless an integration handles it. Confirm the rendered SVG or diagram markup in built HTML before calling this slice done; a green build alone proves nothing here.
   - Guide bodies contain relative repo links and `~/.agents/...` references. The import step rewrites repo-relative links to site routes and drops or converts harness-local instruction lines, per AC-9.
@@ -134,7 +141,6 @@ One representative flow, end to end: a maintainer edits the description in `comm
 
 | Item | Type | Mitigation or fallback |
 | :--- | :--- | :--- |
-| Q1 unresolved: full bodies versus summary-led skill pages | assumption | Slice 1 ships summary-led per the spec interim assumption. Search depth is spot-checked in Slice 3; switching to full bodies later is a generator output change, not a restructure. |
 | Q3 grouping source: catalog tables versus new frontmatter field | assumption | Generator parses `docs/commands-catalog.md`. A malformed table fails the build instead of dropping a command, and the 28-page count check in Slice 1 catches silent loss. |
 | Mermaid integration quality varies across Starlight versions | risk | Slice 2 verifies rendered markup in built HTML. Worst case the diagram becomes a static SVG exported from the same source, with the mermaid source retained in `docs/`. |
 | GitHub Pages source setting is manual, outside the repo | risk | Slice 3 verification lists the one-time setting step. The workflow merges safely before the setting flips; deploys start working once it is set to GitHub Actions. |
@@ -155,6 +161,6 @@ One representative flow, end to end: a maintainer edits the description in `comm
 
 | Slice | Title | Status | Commit / PR |
 | :--- | :--- | :--- | :--- |
-| 1 | Scaffold Starlight and generate catalog pages | todo | - |
+| 1 | Scaffold Starlight and generate catalog pages | done | branch `docs-site` |
 | 2 | Import guides with rendered diagrams | todo | - |
 | 3 | Command finder polish and GitHub Pages deploy | todo | - |
