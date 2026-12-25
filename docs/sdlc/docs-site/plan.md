@@ -1,7 +1,7 @@
 ---
 feature: "docs-site"
 title: "Starlight documentation site"
-status: "building"
+status: "shipped"
 version: 4
 planned_against:
   spec_version: 3
@@ -161,8 +161,8 @@ One representative flow, end to end: a maintainer edits the description in `comm
 - [x] Group filter narrows to the eight personal SDLC commands and back to all 28.
 - [x] Command page for `/sdlc-plan` links to the `sdlc-plan` skill page and to `docs/sdlc/` outputs named in the skill.
 - [x] Built HTML asset URLs carry `/dev-agent-kit/` and pages load styled from that path.
-- [ ] The repository is imported as a Vercel project, and a push to `main` deploys it.
-- [ ] The portfolio app forwards `/dev-agent-kit` to that project, and `iamsainikhil.com/dev-agent-kit` loads with styles and search.
+- [x] The repository is imported as a Vercel project, and a push to `main` deploys it.
+- [x] The portfolio app forwards `/dev-agent-kit` to that project, and `iamsainikhil.com/dev-agent-kit` loads with styles and search.
 - [x] Mobile viewport: home finder and guide tables remain readable without horizontal scrolling of the page body.
 
 ## Progress
@@ -171,4 +171,4 @@ One representative flow, end to end: a maintainer edits the description in `comm
 | :--- | :--- | :--- | :--- |
 | 1 | Scaffold Starlight and generate catalog pages | done | [#1](https://github.com/iamsainikhil/dev-agent-kit/pull/1) |
 | 2 | Import guides with rendered diagrams | done | [#2](https://github.com/iamsainikhil/dev-agent-kit/pull/2) |
-| 3 | Command finder polish and Vercel deploy | done | branch `docs-site-deploy` |
+| 3 | Command finder polish and Vercel deploy | done | [#3](https://github.com/iamsainikhil/dev-agent-kit/pull/3) |

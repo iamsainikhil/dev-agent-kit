@@ -6,4 +6,4 @@ Lightweight SDLC artifacts for this repository. Managed with `/sdlc-spec`, `/sdl
 
 | Feature | Title | Status | Spec | Plan |
 | :--- | :--- | :--- | :--- | :--- |
-| [docs-site](docs-site/spec.md) | Starlight documentation site | building | [spec](docs-site/spec.md) v3 | [plan](docs-site/plan.md) v4 |
+| [docs-site](docs-site/spec.md) | Starlight documentation site | shipped | [spec](docs-site/spec.md) v3 | [plan](docs-site/plan.md) v4 |
