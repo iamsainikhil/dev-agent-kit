@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { BASE, GUIDES, REPO_ROOT, REPO_URL, loadRepo } from './scripts/generate-content.mjs';
+import { panelHeadScript } from './scripts/panel-layout.mjs';
 
 const { groups } = loadRepo(REPO_ROOT);
 
@@ -13,7 +14,9 @@ export default defineConfig({
     starlight({
       title: 'dev-agent-kit',
       description: 'Agent Skills, shared safety gates, and slash commands for Claude Code and OpenCode.',
-      customCss: ['./src/styles/custom.css'],
+      customCss: ['./src/styles/custom.css', './src/styles/panels.css'],
+      head: [{ tag: 'script', content: panelHeadScript() }],
+      components: { PageFrame: './src/components/PageFrame.astro' },
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       sidebar: [
         { label: 'Guides', items: GUIDES.map(({ slug }) => slug) },
