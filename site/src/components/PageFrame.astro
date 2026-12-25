@@ -1,0 +1,163 @@
+---
+import Default from '@astrojs/starlight/components/PageFrame.astro';
+import PanelToggle from './PanelToggle.astro';
+
+const { hasSidebar, toc } = Astro.locals.starlightRoute;
+const handles = [
+  hasSidebar && { panel: 'left', label: 'Resize navigation sidebar' },
+  toc && { panel: 'right', label: 'Resize table of contents' },
+].filter((handle) => !!handle);
+---
+
+<Default>
+  <slot name="header" slot="header" />
+  <slot name="sidebar" slot="sidebar" />
+  <slot />
+</Default>
+{handles.map(({ panel, label }) => (
+  <div
+    class="panel-handle print:hidden"
+    data-panel-handle={panel}
+    role="separator"
+    tabindex="0"
+    aria-orientation="vertical"
+    aria-label={label}
+  />
+))}
+{hasSidebar && <PanelToggle side="left" />}
+{toc && <PanelToggle side="right" />}
+
+<script>
+  import {
+    SIDE_MIN,
+    applyPanels,
+    readPanels,
+    savePanels,
+    sideMax,
+  } from '../../scripts/panel-layout.mjs';
+
+  type Panel = 'left' | 'right';
+  type Saved = Partial<Record<Panel, number> & Record<'leftClosed' | 'rightClosed', boolean>>;
+
+  const root = document.documentElement;
+  const handles = [...document.querySelectorAll<HTMLElement>('[data-panel-handle]')];
+  const toggles = [...document.querySelectorAll<HTMLElement>('[data-panel-toggle]')];
+  const elements: Record<Panel, HTMLElement | null> = {
+    left: document.querySelector('.sidebar-pane'),
+    right: document.querySelector('.right-sidebar'),
+  };
+  let saved: Saved = readPanels() ?? {};
+
+  const remSize = () => parseFloat(getComputedStyle(root).fontSize);
+  const panelOf = (handle: HTMLElement) => handle.dataset.panelHandle as Panel;
+  const widthOf = (panel: Panel) => (elements[panel]?.getBoundingClientRect().width ?? 0) / remSize();
+  const maxWidth = () => sideMax(root.clientWidth / remSize());
+
+  function render() {
+    applyPanels(saved);
+    for (const toggle of toggles) {
+      const closed = root.hasAttribute(`data-${toggle.dataset.panelToggle}-closed`);
+      toggle.setAttribute('aria-expanded', String(!closed));
+    }
+    const px = remSize();
+    for (const handle of handles) {
+      const width = Math.round(widthOf(panelOf(handle)) * px);
+      handle.setAttribute('aria-valuemin', String(Math.round(SIDE_MIN * px)));
+      handle.setAttribute('aria-valuemax', String(Math.round(maxWidth() * px)));
+      handle.setAttribute('aria-valuenow', String(width));
+      handle.setAttribute('aria-valuetext', `${width} pixels`);
+    }
+  }
+
+  /** Merges into the stored layout, so changes made in another tab since page load are kept. */
+  function save(change: Saved) {
+    saved = { ...(readPanels() ?? saved), ...change };
+    savePanels(saved);
+    render();
+  }
+
+  /**
+   * Returns the change for a requested width, or nothing when the sidebar is already that wide.
+   * It collapses below half the minimum width.
+   */
+  function resize(panel: Panel, width: number): Saved | undefined {
+    const closed = root.hasAttribute(`data-${panel}-closed`);
+    if (width < SIDE_MIN / 2) return closed ? undefined : { [`${panel}Closed`]: true };
+    const next = Math.round(Math.min(Math.max(width, SIDE_MIN), maxWidth()) * 100) / 100;
+    if (closed) return { [panel]: next, [`${panel}Closed`]: false };
+    return Math.abs(next - widthOf(panel)) < 0.02 ? undefined : { [panel]: next };
+  }
+
+  for (const toggle of toggles) {
+    toggle.addEventListener('click', () => {
+      const side = toggle.dataset.panelToggle;
+      save({ [`${side}Closed`]: !root.hasAttribute(`data-${side}-closed`) });
+    });
+  }
+
+  for (const handle of handles) {
+    const panel = panelOf(handle);
+    const direction = panel === 'left' ? 1 : -1;
+
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      const startX = event.clientX;
+      const startWidth = widthOf(panel);
+      const startSaved = saved[panel];
+      let moved = false;
+      root.toggleAttribute('data-panel-resizing', true);
+
+      const onMove = ({ clientX }: PointerEvent) => {
+        const change = resize(panel, startWidth + ((clientX - startX) * direction) / remSize());
+        if (!change) return;
+        moved = true;
+        saved = { ...saved, ...change };
+        // Expanding again brings back the width from before the drag, not the minimum it passed.
+        if (saved[`${panel}Closed`]) saved[panel] = startSaved;
+        render();
+      };
+      handle.addEventListener('pointermove', onMove);
+      // Fires after pointerup and pointercancel alike.
+      handle.addEventListener(
+        'lostpointercapture',
+        () => {
+          handle.removeEventListener('pointermove', onMove);
+          root.toggleAttribute('data-panel-resizing', false);
+          if (!moved) return;
+          save({ [panel]: saved[panel], [`${panel}Closed`]: saved[`${panel}Closed`] });
+        },
+        { once: true }
+      );
+    });
+
+    handle.addEventListener('dblclick', () => save({ [panel]: undefined }));
+
+    handle.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const width = widthOf(panel);
+      const targets: Record<string, number> = {
+        ArrowLeft: width - direction,
+        ArrowRight: width + direction,
+        Home: SIDE_MIN,
+        End: maxWidth(),
+      };
+      if (event.key === 'Enter') save({ [panel]: undefined });
+      else if (event.key in targets) {
+        const change = resize(panel, targets[event.key]);
+        if (change) save(change);
+      } else return;
+      event.preventDefault();
+    });
+  }
+
+  const reload = () => {
+    saved = readPanels() ?? saved;
+    render();
+  };
+  window.addEventListener('resize', render);
+  // A page restored from the back/forward cache still has the layout it was left with.
+  window.addEventListener('pageshow', (event) => event.persisted && reload());
+  render();
+</script>

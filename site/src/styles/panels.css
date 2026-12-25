@@ -1,0 +1,214 @@
+/*
+  Resizable, closable panels. Starlight sizes both sidebars with `--sl-sidebar-width`, so it's set to
+  the left width on the root and to the right width inside the main frame. The main content fills the
+  space between them.
+*/
+:root {
+  --pf-left: 0rem;
+  --pf-right: 0rem;
+}
+
+.panel-toggle,
+.panel-handle {
+  display: none;
+}
+
+.panel-toggle {
+  position: fixed;
+  z-index: var(--sl-z-index-menu);
+  top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height) + 1.25rem);
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--sl-color-gray-4);
+  border-radius: 999px;
+  background: var(--pf-surface);
+  color: var(--sl-color-gray-2);
+  cursor: pointer;
+}
+
+.panel-toggle:hover {
+  background: var(--pf-elevated);
+  color: var(--sl-color-white);
+}
+
+:is([data-left-closed] [data-panel-toggle='left'], [data-right-closed] [data-panel-toggle='right']).panel-toggle {
+  width: 1rem;
+  height: 2.5rem;
+}
+
+:is([data-left-closed] [data-panel-toggle='left'], [data-right-closed] [data-panel-toggle='right']).panel-toggle svg {
+  flex-shrink: 0;
+  rotate: 180deg;
+}
+
+.panel-toggle[data-panel-toggle='left'] {
+  inset-inline-start: calc(var(--pf-left) - 0.75rem);
+}
+
+[data-left-closed] .panel-toggle[data-panel-toggle='left'] {
+  inset-inline-start: 0;
+  border-inline-start: 0;
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.panel-toggle[data-panel-toggle='right'] {
+  inset-inline-end: calc(var(--pf-right) - 0.75rem);
+}
+
+[data-right-closed] .panel-toggle[data-panel-toggle='right'] {
+  inset-inline-end: 0;
+  border-inline-end: 0;
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.panel-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+@media screen and (min-width: 50rem) {
+  :root[data-has-sidebar] {
+    --pf-left: var(--pf-left-width, 18.75rem);
+    --sl-sidebar-width: var(--pf-left);
+    --sl-content-width: 100%;
+    --pf-pad: clamp(1.5rem, (100vw - var(--pf-left) - var(--pf-right)) * 0.06, 8rem);
+  }
+
+  .main-frame {
+    --sl-sidebar-width: var(--pf-right);
+  }
+
+  [data-has-sidebar] .main-frame {
+    --sl-content-pad-x: var(--pf-pad);
+  }
+
+  /* Centers the search box in the header instead of aligning it with the content column. */
+  .page > .header > .header {
+    grid-template-columns: 1fr minmax(0, 22rem) 1fr;
+  }
+
+  .page > .header .right-group {
+    justify-self: end;
+  }
+
+  :root[data-has-sidebar][data-left-closed] {
+    --pf-left: 0rem;
+  }
+
+  [data-left-closed] .sidebar-pane {
+    display: none;
+  }
+
+  [data-panels] .panel-toggle[data-panel-toggle='left'] {
+    display: flex;
+  }
+
+  .panel-handle {
+    position: fixed;
+    z-index: var(--sl-z-index-toc);
+    inset-block: var(--sl-nav-height) 0;
+    width: 0.75rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+
+  [data-panels] .panel-handle[data-panel-handle='left'] {
+    display: block;
+  }
+
+  /* A handle has to stay rendered while it's dragged, or the browser ends the drag. */
+  [data-left-closed]:not([data-panel-resizing]) .panel-handle[data-panel-handle='left'] {
+    display: none;
+  }
+
+  .panel-handle::before,
+  .panel-handle::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    border-radius: 999px;
+  }
+
+  .panel-handle::before {
+    inset-block: 0;
+    width: 2px;
+  }
+
+  .panel-handle::after {
+    top: calc(50% - 1.25rem);
+    width: 4px;
+    height: 2.5rem;
+    background: var(--sl-color-gray-4);
+  }
+
+  .panel-handle:focus-visible::before,
+  .panel-handle:focus-visible::after {
+    background: var(--pf-primary);
+  }
+
+  .panel-handle:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .panel-handle[data-panel-handle='left'] {
+    inset-inline-start: calc(var(--pf-left) - 1px);
+  }
+
+  [data-panel-resizing] {
+    cursor: col-resize;
+    user-select: none;
+  }
+}
+
+@media screen and (min-width: 72rem) {
+  :root[data-has-toc] {
+    --pf-right: var(--pf-right-width, 18.75rem);
+  }
+
+  :root[data-has-toc][data-right-closed] {
+    --pf-right: 0rem;
+  }
+
+  .right-sidebar-container,
+  .right-sidebar {
+    width: var(--pf-right);
+  }
+
+  .right-sidebar-container {
+    flex-shrink: 0;
+  }
+
+  .right-sidebar-panel > .sl-container {
+    width: auto;
+    max-width: none;
+  }
+
+  [data-right-closed] .right-sidebar-container {
+    display: none;
+  }
+
+  :root[data-has-sidebar][data-has-toc] .main-pane {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  [data-panels] .panel-toggle[data-panel-toggle='right'] {
+    display: flex;
+  }
+
+  [data-panels] .panel-handle[data-panel-handle='right'] {
+    display: block;
+    inset-inline-end: calc(var(--pf-right) - 0.75rem);
+  }
+
+  [data-right-closed]:not([data-panel-resizing]) .panel-handle[data-panel-handle='right'] {
+    display: none;
+  }
+
+  .panel-toggle {
+    top: calc(var(--sl-nav-height) + 1.25rem);
+  }
+}
