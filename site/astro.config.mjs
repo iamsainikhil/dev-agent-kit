@@ -13,6 +13,7 @@ export default defineConfig({
     starlight({
       title: 'dev-agent-kit',
       description: 'Agent Skills, shared safety gates, and slash commands for Claude Code and OpenCode.',
+      customCss: ['./src/styles/custom.css'],
       social: [{ icon: 'github', label: 'GitHub', href: REPO_URL }],
       sidebar: [
         { label: 'Guides', items: GUIDES.map(({ slug }) => slug) },

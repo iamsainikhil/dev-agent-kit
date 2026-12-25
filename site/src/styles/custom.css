@@ -1,0 +1,135 @@
+@import '@fontsource-variable/rubik';
+@import '@fontsource-variable/fira-code';
+
+:root,
+:root[data-theme='light'] {
+  --pf-bg: #f5efe5;
+  --pf-surface: #fbf8f1;
+  --pf-elevated: #ede6d6;
+  --pf-secondary: #e3e7d6;
+  --pf-accent-soft: #ead9b8;
+  --pf-code-bg: #fffdf8;
+  --pf-code-header: #ede6d6;
+  --pf-code-text: #24211d;
+  --pf-text: #28342d;
+  --pf-text-muted: #5f6b62;
+  --pf-primary: #a84f3b;
+  --pf-primary-hover: #c96f52;
+  --pf-primary-foreground: #fbf8f1;
+  --pf-ring: #c96f52;
+  --pf-sage: #91a889;
+  --pf-moss: #526b53;
+  --pf-gold: #c39a4a;
+  --pf-sand: #efd9a7;
+  --pf-bone: #fbf8f1;
+  --pf-border: rgb(40 52 45 / 0.12);
+  --pf-input: rgb(40 52 45 / 0.18);
+  --pf-destructive: #b3261e;
+  --pf-shadow-card: 0 10px 30px rgb(40 52 45 / 0.12);
+
+  --sl-color-white: var(--pf-text);
+  --sl-color-gray-1: var(--pf-text);
+  --sl-color-gray-2: var(--pf-text-muted);
+  --sl-color-gray-3: var(--pf-text-muted);
+  --sl-color-gray-4: #91a889;
+  --sl-color-gray-5: #d3d5c9;
+  --sl-color-gray-6: var(--pf-elevated);
+  --sl-color-gray-7: var(--pf-surface);
+  --sl-color-black: var(--pf-bg);
+  --sl-color-accent-low: var(--pf-accent-soft);
+  --sl-color-accent: var(--pf-primary);
+  --sl-color-accent-high: var(--pf-text);
+}
+
+:root[data-theme='dark'] {
+  --pf-bg: #0e100f;
+  --pf-surface: #161917;
+  --pf-elevated: #1e2320;
+  --pf-secondary: #1e2320;
+  --pf-accent-soft: #1e2320;
+  --pf-code-bg: #1a1817;
+  --pf-code-header: #262321;
+  --pf-code-text: #f3efe6;
+  --pf-text: #f3efe6;
+  --pf-text-muted: #b2b8b2;
+  --pf-primary: #e07356;
+  --pf-primary-hover: #eb866b;
+  --pf-primary-foreground: #140c0a;
+  --pf-ring: #e07356;
+  --pf-sage: #76ab89;
+  --pf-moss: #8cc4a1;
+  --pf-gold: #d9b36a;
+  --pf-sand: #efd9a7;
+  --pf-bone: #fbf8f1;
+  --pf-border: rgb(243 239 230 / 0.1);
+  --pf-input: rgb(243 239 230 / 0.16);
+  --pf-destructive: #ee7d6b;
+  --pf-shadow-card: 0 10px 30px rgb(0 0 0 / 0.45);
+
+  --sl-color-white: var(--pf-text);
+  --sl-color-gray-1: var(--pf-text);
+  --sl-color-gray-2: var(--pf-text-muted);
+  --sl-color-gray-3: var(--pf-text-muted);
+  --sl-color-gray-4: #66746a;
+  --sl-color-gray-5: #343c36;
+  --sl-color-gray-6: var(--pf-elevated);
+  --sl-color-gray-7: var(--pf-surface);
+  --sl-color-black: var(--pf-bg);
+  --sl-color-accent-low: #241410;
+  --sl-color-accent: var(--pf-primary);
+  --sl-color-accent-high: var(--pf-text);
+}
+
+:root {
+  --pf-radius: 1.25rem;
+  --sl-font: 'Rubik Variable';
+  --sl-font-mono: 'Fira Code Variable';
+  --sl-color-bg: var(--pf-bg);
+  --sl-color-bg-nav: var(--pf-bg);
+  --sl-color-bg-sidebar: var(--pf-surface);
+  --sl-color-bg-inline-code: var(--pf-code-bg);
+  --sl-color-bg-accent: var(--pf-primary);
+  --sl-color-text: var(--pf-text);
+  --sl-color-text-accent: var(--pf-primary);
+  --sl-color-text-invert: var(--pf-primary-foreground);
+  --sl-color-hairline: var(--pf-border);
+  --sl-color-hairline-light: var(--pf-border);
+  --sl-color-hairline-shade: var(--pf-border);
+  --sl-color-blue-low: var(--pf-accent-soft);
+  --sl-color-blue: var(--pf-primary);
+  --sl-color-blue-high: var(--pf-text);
+  --sl-color-purple-low: var(--pf-secondary);
+  --sl-color-purple: var(--pf-moss);
+  --sl-color-purple-high: var(--pf-text);
+  --sl-color-green-low: var(--pf-secondary);
+  --sl-color-green: var(--pf-sage);
+  --sl-color-green-high: var(--pf-text);
+  --sl-color-orange-low: var(--pf-accent-soft);
+  --sl-color-orange: var(--pf-gold);
+  --sl-color-orange-high: var(--pf-text);
+  --sl-color-red-low: var(--pf-accent-soft);
+  --sl-color-red: var(--pf-destructive);
+  --sl-color-red-high: var(--pf-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pf-ring);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgb(201 111 82 / 0.3);
+}
+
+.expressive-code {
+  --ec-codeBg: var(--pf-code-bg);
+  --ec-codeFg: var(--pf-code-text);
+  --ec-focusBrd: var(--pf-ring);
+  --ec-frm-edBg: var(--pf-code-bg);
+  --ec-frm-edActTabBg: var(--pf-code-bg);
+  --ec-frm-edTabBarBg: var(--pf-code-header);
+  --ec-frm-trmBg: var(--pf-code-bg);
+  --ec-frm-trmTtbBg: var(--pf-code-header);
+  --ec-frm-tooltipSuccessBg: var(--pf-code-text);
+  --ec-frm-tooltipSuccessFg: var(--pf-code-bg);
+}
